@@ -1,0 +1,28 @@
+number of registers:
+2
+
+phi index base:
+1
+
+Q:
+0 1 2 3 4
+
+I:
+0 1 2
+
+F:
+
+Delta:
+# source phi target
+0 0 3
+3 2 3
+3 3 4
+
+Accept:
+# state followed by a successor encoding over the k registers
+4 2 1
+
+Phi:
+0 3 2 1 5 4
+2 1 2 4 5 3
+3 2 5 4 3 1
