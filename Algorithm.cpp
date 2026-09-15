@@ -29,9 +29,13 @@ const std::vector<Phi>& cachedComposition(
     return cache.emplace(key, compose(first, second)).first->second;
 }
 
-void validateInputs(const RPDS& rpds, const RA& input) {
+void validateInputs(
+    const RPDS& rpds,
+    const RA& input,
+    bool requireNoIncomingInitialTransitions) {
+
     rpds.validate();
-    input.validate();
+    input.validate(requireNoIncomingInitialTransitions);
     if (rpds.k != input.k) {
         throw std::invalid_argument("RPDS and RA have different register counts");
     }
@@ -40,7 +44,7 @@ void validateInputs(const RPDS& rpds, const RA& input) {
     }
 }
 
-// linked 判定。
+// 卒論 Definition 3.2 の linked 判定。
 // 1本目の遷移後のレジスタ関係と、2本目の遷移前の関係が一致するか調べる。
 bool linkedForPre(const Phi& first, const Phi& second) {
     const int k = first.registerCount();
@@ -74,7 +78,15 @@ int nextUnusedState(const RA& automaton) {
 } // namespace
 
 RA Algorithm::preStar(const RPDS& rpds, const RA& input) const {
-    validateInputs(rpds, input);
+    return preStar(rpds, input, true);
+}
+
+RA Algorithm::preStar(
+    const RPDS& rpds,
+    const RA& input,
+    bool requireNoIncomingInitialTransitions) const {
+
+    validateInputs(rpds, input, requireNoIncomingInitialTransitions);
 
     // 入力RAを直接変更せず、コピーへ新しい遷移を追加していく。
     RA answer = input;
@@ -90,8 +102,9 @@ RA Algorithm::preStar(const RPDS& rpds, const RA& input) const {
             // phi0: 現在処理しているRPDS規則のガード・更新条件。
             const Phi& phi0 = rpds.getPhi(rule.phi);
 
-            // pop
-            // (p, phi0) -> (q, epsilon) を、そのままRA遷移 (p, phi0) -> q として追加する。
+            // Algorithm 1, Lines 10-11 (pop):
+            // (p, phi0) -> (q, epsilon) を、そのままRA遷移 (p, phi0) -> q
+            // として追加する。
             if (rule.kind() == RuleKind::Pop) {
                 changed = addTransition(answer, rule.q1, phi0, rule.q2) || changed;
                 continue;
@@ -99,9 +112,9 @@ RA Algorithm::preStar(const RPDS& rpds, const RA& input) const {
 
             const std::vector<RATransition> firstTransitions = answer.getTransitionsFrom(rule.q2);
 
-            // replace
+            // Algorithm 1, Lines 7-9 (replace):
             // RPDS規則の遷移先 q から始まるRA遷移を1本選び、
-            // phi0 と phi1 を Comp で合成する。
+            // phi0 と phi1 を卒論の Comp で合成する。
             if (rule.kind() == RuleKind::Replace) {
                 const int pushedRegister = rule.gamma[0];
                 for (const RATransition& firstTransition : firstTransitions) {
@@ -123,7 +136,7 @@ RA Algorithm::preStar(const RPDS& rpds, const RA& input) const {
             const int firstPushedRegister = rule.gamma[0];
             const int secondPushedRegister = rule.gamma[1];
 
-            // push
+            // Algorithm 1, Lines 4-6 (push):
             // pushはスタックへ2値を積むため、RA側では連続する2遷移を選ぶ。
             //   RPDS: p --phi0--> q
             //   RA  : q --phi1--> q' --phi2--> q''
@@ -145,7 +158,7 @@ RA Algorithm::preStar(const RPDS& rpds, const RA& input) const {
 
                     bool pushCondition = true;
                     for (int i = 0; i < rpds.k; ++i) {
-                        // push 条件
+                        // Definition 3.4 の push 条件:
                         // 2番目に積む値と、次のRA遷移が読むtopの対応を確認する。
                         if (phi1.sameClass(secondPushedRegister, rpds.k + i)
                             != phi2.sameClass(i, phi2.topIndex())) {
@@ -160,7 +173,8 @@ RA Algorithm::preStar(const RPDS& rpds, const RA& input) const {
                     const auto& firstComposition = cachedComposition(
                         cache, "pre", phi1, phi2, &Phi::composePre);
                     for (const Phi& phi12 : firstComposition) {
-                        // Phi_new に現れる追加条件を満たす phi12 だけを残す。
+                        // Definition 3.4 の Phi_new に現れる追加条件を満たす
+                        // phi12 だけを残す。
                         bool phiNewCondition = true;
                         for (int i = 0; i < rpds.k; ++i) {
                             if (phi12.sameClass(secondPushedRegister, rpds.k + i)
@@ -188,14 +202,15 @@ RA Algorithm::preStar(const RPDS& rpds, const RA& input) const {
 }
 
 RA Algorithm::postStar(const RPDS& rpds, const RA& input) const {
-    validateInputs(rpds, input);
+    validateInputs(rpds, input, true);
     RA answer = input;
     CompositionCache cache;
 
-    // push規則ごとに、中間状態 <r> を記録する。
+    // push規則ごとに、論文で <r> と書かれている中間状態を記録する。
     std::vector<int> intermediateState(rpds.rules.size(), -1);
     int nextState = nextUnusedState(answer);
 
+    // Algorithm 2, Line 2:
     // push規則ごとに中間状態 <r> と1本目のRA遷移を先に作る。
     // この遷移はレジスタ値を変えず、最初にpushされた j1 の値だけを読む。
     for (std::size_t ruleIndex = 0; ruleIndex < rpds.rules.size(); ++ruleIndex) {
@@ -221,7 +236,7 @@ RA Algorithm::postStar(const RPDS& rpds, const RA& input) const {
         }
     }
 
-    // 遷移と受理条件が増えなくなるまで飽和させる。
+    // Lines 3-15: 遷移と受理条件が増えなくなるまで飽和させる。
     bool changed = true;
     while (changed) {
         changed = false;
@@ -239,8 +254,9 @@ RA Algorithm::postStar(const RPDS& rpds, const RA& input) const {
                 const auto& middleComposition = cachedComposition(
                     cache, "middle", inversePhi0, phi1, &Phi::composeMiddle);
 
-                // push
-                // <r> から、2番目にpushされた j2 の値を読んで q' へ進む遷移を追加する。
+                // Algorithm 2, Lines 6-7 (push):
+                // Line 2で作った <r> から、2番目にpushされた j2 の値を読んで
+                // q' へ進む遷移を追加する。
                 if (rule.kind() == RuleKind::Push) {
                     const int secondPushedRegister = rule.gamma[1];
                     for (const Phi& phi : middleComposition) {
@@ -255,7 +271,7 @@ RA Algorithm::postStar(const RPDS& rpds, const RA& input) const {
                     continue;
                 }
 
-                // replace
+                // Algorithm 2, Lines 8-9 (replace):
                 // 更新後の j1 の値がtopになる合成結果だけを追加する。
                 if (rule.kind() == RuleKind::Replace) {
                     const int pushedRegister = rule.gamma[0];
@@ -267,7 +283,7 @@ RA Algorithm::postStar(const RPDS& rpds, const RA& input) const {
                     continue;
                 }
 
-                // pop
+                // Algorithm 2, Lines 10-11 (pop):
                 // pop後のスタックが空の場合に備えて受理条件を追加する。
                 // q' が phi1 の latter image で受理可能なら、RPDS遷移先 q も
                 // phi0 の latter image で受理可能になる。

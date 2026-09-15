@@ -1,4 +1,3 @@
-# Example 2.1 from E104.D_2020FCP0008.pdf.
 # State and Phi ids are arbitrary. Register and Phi-symbol indices are
 # one-based, as in the papers; 0 denotes an absent pushed register.
 

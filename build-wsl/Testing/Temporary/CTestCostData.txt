@@ -1,2 +1,13 @@
-rpds_reproduction_tests 1 0.017583
+rpds_reproduction_tests 2 0.019055
+thesis_experiment2 3 1.89904
+paper_compositions 2 0.00114469
+pre_pop 2 0.00201559
+pre_replace_push 2 0.00134422
+post_replace_pop 2 0.00130675
+post_paper_example 2 0.00188459
+k3_partition_enumeration 2 0.00627656
+thesis_experiment1 2 0.00393827
+k3_multi_round_replace 2 0.00192174
+k3_chain_before_fix 1 0.00535601
+k3_chain_after_fix 1 0.00424038
 ---

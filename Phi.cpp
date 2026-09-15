@@ -74,7 +74,7 @@ std::vector<int> labelsFromClasses(
     return canonicalLabels(labels);
 }
 
-// 巡回置換 f(1),...,f(n) を同値類へ変換する。
+// 論文・入力ファイルで使われる巡回置換 f(1),...,f(n) を同値類へ変換する。
 // 同じ同値類の要素は1つのcycleとして表されるため、successorsは置換になる。
 std::vector<int> labelsFromSuccessors(
     int size,
@@ -151,7 +151,7 @@ std::string keyFromLabels(int size, const std::vector<int>& labels) {
 }
 
 // 合成の定義から得られる「この2記号は同じ／異なる」という制約を蓄積する。
-// transitiveConstraintは、(a AND b) / (a XOR b) 条件をそのまま表す。
+// transitiveConstraintは、論文の (a AND b) / (a XOR b) 条件をそのまま表す。
 struct ConstraintBuilder {
     explicit ConstraintBuilder(int sizeValue) : size(sizeValue) {}
 
@@ -270,18 +270,23 @@ std::vector<Phi> solveConstraints(
             return;
         }
 
-        for (auto& group : groups) {
+        // 再帰先では同じgroupsへpush_backするため、range-forでiteratorや
+        // 要素参照を保持するとvectorの再確保時に無効になる。
+        // 呼出し時点の既存グループ数だけを添字で走査し、再帰から戻るたびに
+        // groups[groupIndex]を取り直すことで、無効な参照を使わない。
+        const std::size_t existingGroupCount = groups.size();
+        for (std::size_t groupIndex = 0; groupIndex < existingGroupCount; ++groupIndex) {
             bool allowed = true;
-            for (const int member : group) {
+            for (const int member : groups[groupIndex]) {
                 if (forbidden[static_cast<std::size_t>(component)][static_cast<std::size_t>(member)]) {
                     allowed = false;
                     break;
                 }
             }
             if (allowed) {
-                group.push_back(component);
+                groups[groupIndex].push_back(component);
                 enumerate(component + 1);
-                group.pop_back();
+                groups[groupIndex].pop_back();
             }
         }
 
@@ -513,7 +518,7 @@ std::vector<Phi> Phi::composePre(const Phi& first, const Phi& second) {
     const int k = first.registerCount_;
     const int top = 2 * k;
 
-    // firstのx'側とsecondのx側が一致しなければ合成不能。
+    // Definition 3.2 (linked): firstのx'側とsecondのx側が一致しなければ合成不能。
     for (int i = 0; i < k; ++i) {
         for (int j = 0; j < k; ++j) {
             if (first.sameClass(k + i, k + j) != second.sameClass(i, j)) {
@@ -524,6 +529,7 @@ std::vector<Phi> Phi::composePre(const Phi& first, const Phi& second) {
 
     ConstraintBuilder constraints(2 * k + 1);
 
+    // Definition 3.3 (consistency):
     // 結果の左側とtopはfirstから、右側はsecondから引き継ぐ。
     for (int i = 0; i < k; ++i) {
         for (int j = i + 1; j < k; ++j) {
@@ -533,6 +539,7 @@ std::vector<Phi> Phi::composePre(const Phi& first, const Phi& second) {
         constraints.exact(i, top, first.sameClass(i, top));
     }
 
+    // Definition 3.3 (transitivity):
     // firstの x--x'_middle と secondの x_middle--x' をつなぐ。
     // topもfirst側の記号として同じ計算に含める。
     for (int left : [&]() {
@@ -560,6 +567,7 @@ std::vector<Phi> Phi::composeMiddle(const Phi& first, const Phi& second) {
     const int k = first.registerCount_;
     const int top = 2 * k;
 
+    // IEICE Definition 3.2, Conditions (2)(3):
     // 中間レジスタ間の関係と、同じstack-top値との関係が一致する必要がある。
     for (int i = 0; i < k; ++i) {
         for (int j = 0; j < k; ++j) {
@@ -574,8 +582,8 @@ std::vector<Phi> Phi::composeMiddle(const Phi& first, const Phi& second) {
 
     ConstraintBuilder constraints(2 * k + 1);
 
-    // 左端はfirst、右端はsecondの関係を保つ。
-    // 中間レジスタ、または共通topを経由して
+    // Conditions (1)(4): 左端はfirst、右端はsecondの関係を保つ。
+    // Conditions (6)(7): 中間レジスタ、または共通topを経由して
     // 左端と右端の等値・非等値関係を決定する。
     for (int i = 0; i < k; ++i) {
         for (int j = i + 1; j < k; ++j) {
@@ -609,7 +617,7 @@ std::vector<Phi> Phi::composeRight(const Phi& first, const Phi& second) {
     const int k = first.registerCount_;
     const int top = 2 * k;
 
-    // 中間レジスタ間の関係だけを一致させる。
+    // Condition (2): 中間レジスタ間の関係だけを一致させる。
     // right compositionでは2つの遷移が読むtop値は同じとは限らない。
     for (int i = 0; i < k; ++i) {
         for (int j = 0; j < k; ++j) {
@@ -621,8 +629,8 @@ std::vector<Phi> Phi::composeRight(const Phi& first, const Phi& second) {
 
     ConstraintBuilder constraints(2 * k + 1);
 
-    // 結果のtop関係はsecond側から引き継ぐ。
-    // 中間レジスタを経由して、左-右および左-topを決める。
+    // Conditions (1)(4)(5): 結果のtop関係はsecond側から引き継ぐ。
+    // Conditions (6)(8): 中間レジスタを経由して、左-右および左-topを決める。
     for (int i = 0; i < k; ++i) {
         for (int j = i + 1; j < k; ++j) {
             constraints.exact(i, j, first.sameClass(i, j));

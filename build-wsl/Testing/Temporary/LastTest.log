@@ -1,19 +1,400 @@
-Start testing: Jul 27 12:36 JST
+Start testing: Sep 15 15:59 JST
 ----------------------------------------------------------
-1/1 Testing: rpds_reproduction_tests
-1/1 Test: rpds_reproduction_tests
-Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests"
+1/11 Testing: paper_compositions
+1/11 Test: paper_compositions
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "paper_compositions"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"rpds_reproduction_tests" start time: Jul 27 12:36 JST
+"paper_compositions" start time: Sep 15 15:59 JST
 Output:
 ----------------------------------------------------------
+
+[IEICE Example 3.1: middle composition]
+  Left  = inverse(phi0): {{x1,x'1}, {x2,top}, {x'2}}
+  Right = phi0         : {{x1,x'1}, {x2}, {x'2,top}}
+  composeMiddle results (3):
+    [1] {{x1,x'1,top}, {x2,x'2}}
+    [2] {{x1,x'1}, {x2,x'2,top}}
+    [3] {{x1,x'1}, {x2,x'2}, {top}}
+
+[IEICE Example 3.1: right compositions]
+  Common right operand phi2: {{x1}, {x2}, {x'1,x'2,top}}
+  Common right operand phi3: {{x1,x2,top}, {x'1,x'2}}
+  Source phi4: {{x1,x'1}, {x2,x'2}, {top}}
+  composeRight(phi4, phi2) (1):
+    [1] {{x1}, {x2}, {x'1,x'2,top}}
+  composeRight(phi4, phi3) (0):
+    (empty)
+  Source phi5: {{x1,x'1,top}, {x2,x'2}}
+  composeRight(phi5, phi2) (1):
+    [1] {{x1}, {x2}, {x'1,x'2,top}}
+  composeRight(phi5, phi3) (0):
+    (empty)
+  Source phi6: {{x1,x'1}, {x2,x'2,top}}
+  composeRight(phi6, phi2) (1):
+    [1] {{x1}, {x2}, {x'1,x'2,top}}
+  composeRight(phi6, phi3) (0):
+    (empty)
+  inverse(inverse(phi0)) == phi0: true
+
+[Thesis Chapter 5: Comp example]
+  First Phi : {{x1,x'1,x'3}, {x2,x'2}, {x3,top}}
+  Second Phi: {{x1,x3,x'3}, {x2,x'2,top}, {x'1}}
+  Comp results (2):
+    [1] {{x1,x'3}, {x2,x'2}, {x3,x'1,top}}
+    [2] {{x1,x'3}, {x2,x'2}, {x3,top}, {x'1}}
+[PASS] paper_compositions
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.02 sec
+Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"rpds_reproduction_tests" end time: Jul 27 12:36 JST
-"rpds_reproduction_tests" time elapsed: 00:00:00
+"paper_compositions" end time: Sep 15 15:59 JST
+"paper_compositions" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Jul 27 12:36 JST
+2/11 Testing: pre_pop
+2/11 Test: pre_pop
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "pre_pop"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"pre_pop" start time: Sep 15 15:59 JST
+Output:
+----------------------------------------------------------
+
+[pre* minimal pop (rule: p -> q, stack action: epsilon)]
+  Input transitions (1):
+    q --{{x1,x'1,top}}--> final
+  Added transitions (1):
+    p --{{x1,x'1,top}}--> q
+  Final transition count: 2
+[PASS] pre_pop
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"pre_pop" end time: Sep 15 15:59 JST
+"pre_pop" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/11 Testing: pre_replace_push
+3/11 Test: pre_replace_push
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "pre_replace_push"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"pre_replace_push" start time: Sep 15 15:59 JST
+Output:
+----------------------------------------------------------
+
+[pre* minimal replace (rule: p -> q, stack action: x1)]
+  Input transitions (1):
+    q --{{x1,x'1,top}}--> final
+  Added transitions (1):
+    p --{{x1,x'1}, {top}}--> final
+  Final transition count: 2
+
+[pre* minimal push (rule: p -> q, stack action: x1 x1)]
+  Input transitions (2):
+    q --{{x1,x'1,top}}--> middle
+    middle --{{x1,x'1,top}}--> final
+  Added transitions (1):
+    p --{{x1,x'1}, {top}}--> final
+  Final transition count: 3
+[PASS] pre_replace_push
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"pre_replace_push" end time: Sep 15 15:59 JST
+"pre_replace_push" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/11 Testing: post_replace_pop
+4/11 Test: post_replace_pop
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "post_replace_pop"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"post_replace_pop" start time: Sep 15 15:59 JST
+Output:
+----------------------------------------------------------
+
+[post* minimal replace (rule: p -> q, stack action: x1)]
+  Input transitions (1):
+    p --{{x1,x'1}, {top}}--> final
+  Added transitions (1):
+    q --{{x1,x'1,top}}--> final
+  Final transition count: 2
+  Accepting-condition difference:
+    Wildcard final states: final
+    Input exact conditions (0):
+      (none)
+    Added exact conditions (0):
+      (none)
+    Final exact-condition count: 0
+
+[post* minimal pop (rule: p -> q, stack action: epsilon)]
+  Input transitions (1):
+    p --{{x1,x'1}, {top}}--> final
+  Added transitions (0):
+    (none)
+  Final transition count: 1
+  Accepting-condition difference:
+    Wildcard final states: final
+    Input exact conditions (0):
+      (none)
+    Added exact conditions (1):
+      q : {{x1}}
+    Final exact-condition count: 1
+[PASS] post_replace_pop
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"post_replace_pop" end time: Sep 15 15:59 JST
+"post_replace_pop" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/11 Testing: post_paper_example
+5/11 Test: post_paper_example
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "post_paper_example"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"post_paper_example" start time: Sep 15 15:59 JST
+Output:
+----------------------------------------------------------
+
+[IEICE Example 4.1 post*]
+  Input transitions (3):
+    p0 --{{x1,x'1}, {x2}, {x'2,top}}--> q1
+    q1 --{{x1}, {x2}, {x'1,x'2,top}}--> q1
+    q1 --{{x1,x2,top}, {x'1,x'2}}--> q2
+  Added transitions (4):
+    p2 --{{x1,x2,x'1,x'2,top}}--> <push-middle>
+    p2 --{{x1,x'1,top}, {x2,x'2}}--> <push-middle>
+    p1 --{{x1}, {x2}, {x'1,x'2,top}}--> q1
+    <push-middle> --{{x1,x'1,x'2}, {x2,top}}--> q1
+  Final transition count: 7
+  Accepting-condition difference:
+    Wildcard final states: (none)
+    Input exact conditions (1):
+      q2 : {{x1,x2}}
+    Added exact conditions (0):
+      (none)
+    Final exact-condition count: 1
+  Generated push middle state: <push-middle>
+  Required r5 present: yes
+  Required r6 present: yes
+[PASS] post_paper_example
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"post_paper_example" end time: Sep 15 15:59 JST
+"post_paper_example" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/11 Testing: k3_partition_enumeration
+6/11 Test: k3_partition_enumeration
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_partition_enumeration"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"k3_partition_enumeration" start time: Sep 15 15:59 JST
+Output:
+----------------------------------------------------------
+
+[k=3 Phi partition enumeration]
+  Register count k       : 3
+  Symbols (2k+1)         : 7
+  Expected Bell(7)       : 877
+  Enumerated Phi count   : 877
+  Unique canonical keys  : 877
+  First example          : {{x1,x2,x3,x'1,x'2,x'3,top}}
+  Last example           : {{x1}, {x2}, {x3}, {x'1}, {x'2}, {x'3}, {top}}
+[PASS] k3_partition_enumeration
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"k3_partition_enumeration" end time: Sep 15 15:59 JST
+"k3_partition_enumeration" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/11 Testing: thesis_experiment1
+7/11 Test: thesis_experiment1
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "thesis_experiment1"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"thesis_experiment1" start time: Sep 15 15:59 JST
+Output:
+----------------------------------------------------------
+
+[Thesis Experiment 1 validation mode]
+  Default strict mode rejected input: yes
+  Validation message: RA has a transition into an initial state (forbidden by the paper)
+  Saturation used relaxed reproduction mode: yes
+  Note: this thesis input has transitions entering RPDS initial states.
+
+[Thesis Experiment 1 (k=3 pre*)]
+  Input transitions (5):
+    q1 --{{x1,x'1}, {x2,top}, {x3,x'2,x'3}}--> q2
+    q2 --{{x1,x'2,top}, {x2,x3,x'3}, {x'1}}--> q1
+    q3 --{{x1}, {x2,x'2}, {x3,x'3}, {x'1,top}}--> q4
+    q4 --{{x1,x'1}, {x2,x'2}, {x3,x'3,top}}--> q5
+    q1 --{{x1,x'2,top}, {x2,x'1}, {x3,x'3}}--> q3
+  Added transitions (6):
+    p1 --{{x1,x2,x'1}, {x3,x'2,x'3,top}}--> q2
+    p2 --{{x1,x2,x'1}, {x3,x'3}, {x'2,top}}--> q5
+    p3 --{{x1,x'2}, {x2,x'1}, {x3}, {x'3,top}}--> q1
+    p3 --{{x1,x'2}, {x2}, {x3,x'1}, {x'3,top}}--> q1
+    p3 --{{x1,x'2}, {x2}, {x3}, {x'1}, {x'3,top}}--> q1
+    p4 --{{x1,x'1}, {x2}, {x3,x'2,x'3,top}}--> q2
+  Final transition count: 11
+[PASS] thesis_experiment1
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"thesis_experiment1" end time: Sep 15 15:59 JST
+"thesis_experiment1" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/11 Testing: thesis_experiment2
+8/11 Test: thesis_experiment2
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "thesis_experiment2"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"thesis_experiment2" start time: Sep 15 15:59 JST
+Output:
+----------------------------------------------------------
+
+[Thesis Experiment 2 composition candidates]
+  Comp(phi3, phi4)       : 73
+  Push-condition matches : 34
+  Paper Phi_new1 count   : 529
+  Paper Phi_new2 count   : 18844
+  Filtered occurrences 1 : 358
+  Filtered occurrences 2 : 10348
+
+[Thesis Experiment 2 (k=5 pre*)]
+  Input transitions : 2
+  Route p1 -> q3
+    Paper-counted          : 529
+    Definition-filtered    : 358
+    Unique additions       : 73
+    Example: p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4}, {x5}, {x'3}, {x'4}, {x'5}}--> q3
+  Route p2 -> q3
+    Paper-counted          : 18844
+    Definition-filtered    : 10348
+    Unique additions       : 136
+    Example: p2 --{{x1,x'3}, {x2,x'4}, {x3,x'5}, {x4}, {x5}, {x'1,x'2,top}}--> q3
+  Paper total       : 19373
+  Filtered total    : 10706
+  Unique added      : 209
+  Final transitions : 211
+  Full report       : /home/licht1732/register_pushdown_system/build-wsl/thesis_experiment2_added_transitions.txt
+[PASS] thesis_experiment2
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   5.70 sec
+----------------------------------------------------------
+Test Passed.
+"thesis_experiment2" end time: Sep 15 15:59 JST
+"thesis_experiment2" time elapsed: 00:00:05
+----------------------------------------------------------
+
+9/11 Testing: k3_multi_round_replace
+9/11 Test: k3_multi_round_replace
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_multi_round_replace"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"k3_multi_round_replace" start time: Sep 15 15:59 JST
+Output:
+----------------------------------------------------------
+
+[New k=3 fixture: Phi self-composition]
+  Stable Phi: {{x1,x'1,top}, {x2,x'2}, {x3,x'3}}
+  Comp(stable Phi, stable Phi) (1):
+    [1] {{x1,x'1,top}, {x2,x'2}, {x3,x'3}}
+
+[New k=3 multi-round replace case]
+  Input transitions (1):
+    C --{{x1,x'1,top}, {x2,x'2}, {x3,x'3}}--> final
+  Added transitions (2):
+    B --{{x1,x'1,top}, {x2,x'2}, {x3,x'3}}--> final
+    A --{{x1,x'1,top}, {x2,x'2}, {x3,x'3}}--> final
+  Final transition count: 3
+  Saturation dependency:
+    Round 1: C -> final lets rule B -> C add B -> final.
+    Round 2: new B -> final lets rule A -> B add A -> final.
+    Round 3: no new transition, so saturation stops.
+[PASS] k3_multi_round_replace
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"k3_multi_round_replace" end time: Sep 15 15:59 JST
+"k3_multi_round_replace" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/11 Testing: k3_chain_before_fix
+10/11 Test: k3_chain_before_fix
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_chain_before_fix"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"k3_chain_before_fix" start time: Sep 15 15:59 JST
+Output:
+----------------------------------------------------------
+
+[Proposed k=3 chain before fix: malformed phi2]
+  Original phi2 rejected: yes
+  Validation message: Phi contains a symbol more than once
+
+[Proposed k=3 chain before fix: only phi2 made well-formed]
+  Input transitions (1):
+    p3 --{{x1,x'1}, {x2,x'2}, {x3,x'3}, {top}}--> q3
+  Added transitions (1):
+    p1 --{{x1,x'1}, {x2,x'2}, {x3,x'3}, {top}}--> p2
+  Final transition count: 2
+
+[Proposed k=3 chain before fix: phi1 fixed but phi3 still has x2 != y]
+  Input transitions (1):
+    p3 --{{x1,x'1,top}, {x2,x'2}, {x3,x'3}}--> q3
+  Added transitions (2):
+    p1 --{{x1,x'1,top}, {x2,x'2}, {x3,x'3}}--> p2
+    q1 --{{x1,x2,x'2}, {x3,x'3}, {x'1,top}}--> q3
+  Final transition count: 3
+[PASS] k3_chain_before_fix
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"k3_chain_before_fix" end time: Sep 15 15:59 JST
+"k3_chain_before_fix" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/11 Testing: k3_chain_after_fix
+11/11 Test: k3_chain_after_fix
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_chain_after_fix"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"k3_chain_after_fix" start time: Sep 15 15:59 JST
+Output:
+----------------------------------------------------------
+
+[Proposed k=3 chain after fix]
+  Input transitions (1):
+    p3 --{{x1,x'1,top}, {x2,x'2}, {x3,x'3}}--> q3
+  Added transitions (4):
+    p1 --{{x1,x'1,top}, {x2,x'2}, {x3,x'3}}--> p2
+    q1 --{{x1,x2,x'2,top}, {x3,x'3}, {x'1}}--> q3
+    p2 --{{x1,x'2}, {x2,x'1,top}, {x3,x'3}}--> q3
+    p2 --{{x1,x'2}, {x2,top}, {x3,x'3}, {x'1}}--> q3
+  Final transition count: 5
+[PASS] k3_chain_after_fix
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"k3_chain_after_fix" end time: Sep 15 15:59 JST
+"k3_chain_after_fix" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Sep 15 15:59 JST
