@@ -1,9 +1,13 @@
 #include "Algorithm.h"
 
 #include <algorithm>
+#include <deque>
 #include <map>
+#include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -68,6 +72,125 @@ bool addTransition(RA& automaton, int from, const Phi& phi, int to) {
     return automaton.addTransition({from, phiId, to});
 }
 
+// answer.delta は飽和中に末尾へ追加するだけなので、vectorの添字を
+// 安定した遷移番号として使える。vector要素への参照は再確保で無効に
+// なるため保持せず、始点・終点ごとに添字だけを記録する。
+class TransitionIndex {
+public:
+    explicit TransitionIndex(RA& automaton) : automaton_(automaton) {
+        for (std::size_t index = 0; index < automaton_.delta.size(); ++index) {
+            indexTransition(index);
+        }
+    }
+
+    std::optional<std::size_t> insert(int from, const Phi& phi, int to) {
+        const int phiId = automaton_.addPhi(phi);
+        if (!automaton_.addTransition({from, phiId, to})) {
+            return std::nullopt;
+        }
+
+        const std::size_t index = automaton_.delta.size() - 1U;
+        indexTransition(index);
+        return index;
+    }
+
+    std::vector<std::size_t> outgoing(int state) const {
+        const auto found = outgoing_.find(state);
+        return found == outgoing_.end() ? std::vector<std::size_t>{} : found->second;
+    }
+
+    std::vector<std::size_t> incoming(int state) const {
+        const auto found = incoming_.find(state);
+        return found == incoming_.end() ? std::vector<std::size_t>{} : found->second;
+    }
+
+private:
+    void indexTransition(std::size_t index) {
+        const RATransition transition = automaton_.delta[index];
+        outgoing_[transition.from].push_back(index);
+        incoming_[transition.to].push_back(index);
+    }
+
+    RA& automaton_;
+    std::map<int, std::vector<std::size_t>> outgoing_;
+    std::map<int, std::vector<std::size_t>> incoming_;
+};
+
+struct PreWorkItem {
+    RuleKind kind = RuleKind::Pop;
+    std::size_t ruleIndex = 0;
+    std::size_t firstTransitionIndex = 0;
+    std::size_t secondTransitionIndex = 0;
+
+    bool operator<(const PreWorkItem& other) const {
+        return std::tie(kind, ruleIndex, firstTransitionIndex, secondTransitionIndex)
+            < std::tie(
+                other.kind,
+                other.ruleIndex,
+                other.firstTransitionIndex,
+                other.secondTransitionIndex);
+    }
+};
+
+struct PostWorkItem {
+    std::size_t ruleIndex = 0;
+    std::size_t firstTransitionIndex = 0;
+
+    bool operator<(const PostWorkItem& other) const {
+        return std::tie(ruleIndex, firstTransitionIndex)
+            < std::tie(other.ruleIndex, other.firstTransitionIndex);
+    }
+};
+
+void initializeTrace(SaturationTrace* trace, const RA& input) {
+    if (trace == nullptr) {
+        return;
+    }
+    *trace = {};
+    trace->inputTransitions = input.delta.size();
+    trace->inputAcceptingConditions = input.acceptingConditions.size();
+}
+
+void setInitialTraceCounts(SaturationTrace* trace, const RA& initialAutomaton) {
+    if (trace == nullptr) {
+        return;
+    }
+    trace->initialTransitions = initialAutomaton.delta.size();
+    trace->initialAcceptingConditions = initialAutomaton.acceptingConditions.size();
+}
+
+void updateMaximumPending(SaturationTrace* trace, std::size_t pending) {
+    if (trace != nullptr) {
+        trace->maximumPendingWorkItems =
+            std::max(trace->maximumPendingWorkItems, pending);
+    }
+}
+
+void recordProductiveStep(
+    SaturationTrace* trace,
+    std::size_t ruleIndex,
+    RuleKind ruleKind,
+    std::vector<std::size_t> premiseTransitionIndices,
+    std::size_t transitionsBefore,
+    std::size_t acceptingConditionsBefore,
+    const RA& answer) {
+
+    if (trace == nullptr
+        || (transitionsBefore == answer.delta.size()
+            && acceptingConditionsBefore == answer.acceptingConditions.size())) {
+        return;
+    }
+
+    SaturationStep step;
+    step.ruleIndex = ruleIndex;
+    step.ruleKind = ruleKind;
+    step.premiseTransitionIndices = std::move(premiseTransitionIndices);
+    step.addedTransitions = answer.delta.size() - transitionsBefore;
+    step.addedAcceptingConditions =
+        answer.acceptingConditions.size() - acceptingConditionsBefore;
+    trace->productiveSteps.push_back(std::move(step));
+}
+
 int nextUnusedState(const RA& automaton) {
     if (automaton.states.empty()) {
         return 0;
@@ -77,132 +200,218 @@ int nextUnusedState(const RA& automaton) {
 
 } // namespace
 
-RA Algorithm::preStar(const RPDS& rpds, const RA& input) const {
-    return preStar(rpds, input, true);
+RA Algorithm::preStar(
+    const RPDS& rpds,
+    const RA& input,
+    SaturationTrace* trace) const {
+
+    return preStar(rpds, input, true, trace);
 }
 
 RA Algorithm::preStar(
     const RPDS& rpds,
     const RA& input,
-    bool requireNoIncomingInitialTransitions) const {
+    bool requireNoIncomingInitialTransitions,
+    SaturationTrace* trace) const {
 
     validateInputs(rpds, input, requireNoIncomingInitialTransitions);
+    initializeTrace(trace, input);
 
+    // Algorithm 1, Line 1: A0 := A。
     // 入力RAを直接変更せず、コピーへ新しい遷移を追加していく。
     RA answer = input;
     CompositionCache cache;
 
-    // 1周で新しい遷移が1本も追加されなくなるまで繰り返す。
-    // 状態数とPhiの種類は有限なので、必ず不動点へ到達する。
-    bool changed = true;
-    while (changed) {
-        changed = false;
+    TransitionIndex transitionIndex(answer);
+    setInitialTraceCounts(trace, answer);
 
-        for (const Rule& rule : rpds.rules) {
-            // phi0: 現在処理しているRPDS規則のガード・更新条件。
-            const Phi& phi0 = rpds.getPhi(rule.phi);
+    // 全規則・全遷移を反復ごとに走査する代わりに、論文のLines 3, 5, 8で
+    // 「1つ選ぶ」組を作業項目にする。生成遷移が意味的に新しかったときだけ、
+    // その遷移から新しく成立する組を末尾へ追加する。
+    std::map<int, std::vector<std::size_t>> replaceRulesByTarget;
+    std::map<int, std::vector<std::size_t>> pushRulesByTarget;
+    std::deque<PreWorkItem> pending;
+    std::set<PreWorkItem> scheduled;
 
-            // Algorithm 1, Lines 10-11 (pop):
-            // (p, phi0) -> (q, epsilon) を、そのままRA遷移 (p, phi0) -> q
-            // として追加する。
-            if (rule.kind() == RuleKind::Pop) {
-                changed = addTransition(answer, rule.q1, phi0, rule.q2) || changed;
-                continue;
+    auto schedule = [&](const PreWorkItem& item) {
+        if (scheduled.insert(item).second) {
+            pending.push_back(item);
+            updateMaximumPending(trace, pending.size());
+        }
+    };
+
+    for (std::size_t ruleIndex = 0; ruleIndex < rpds.rules.size(); ++ruleIndex) {
+        const Rule& rule = rpds.rules[ruleIndex];
+        if (rule.kind() == RuleKind::Pop) {
+            // popはRA遷移に依存しないため、規則ごとに一度だけ処理する。
+            schedule({RuleKind::Pop, ruleIndex, 0, 0});
+        } else if (rule.kind() == RuleKind::Replace) {
+            replaceRulesByTarget[rule.q2].push_back(ruleIndex);
+        } else {
+            pushRulesByTarget[rule.q2].push_back(ruleIndex);
+        }
+    }
+
+    auto scheduleDependenciesOfTransition = [&](std::size_t transitionNumber) {
+        const RATransition transition = answer.delta[transitionNumber];
+
+        const auto replaceRules = replaceRulesByTarget.find(transition.from);
+        if (replaceRules != replaceRulesByTarget.end()) {
+            for (const std::size_t ruleIndex : replaceRules->second) {
+                schedule({RuleKind::Replace, ruleIndex, transitionNumber, 0});
             }
+        }
 
-            const std::vector<RATransition> firstTransitions = answer.getTransitionsFrom(rule.q2);
-
-            // Algorithm 1, Lines 7-9 (replace):
-            // RPDS規則の遷移先 q から始まるRA遷移を1本選び、
-            // phi0 と phi1 を卒論の Comp で合成する。
-            if (rule.kind() == RuleKind::Replace) {
-                const int pushedRegister = rule.gamma[0];
-                for (const RATransition& firstTransition : firstTransitions) {
-                    const Phi& phi1 = answer.getPhi(firstTransition.phi);
-
-                    // replaceで積み直す値は、更新後レジスタ j1 の値でなければならない。
-                    if (!linkedForPre(phi0, phi1) || !phi1.sameClass(pushedRegister, phi1.topIndex())) {
-                        continue;
-                    }
-                    const auto& composed = cachedComposition(
-                        cache, "pre", phi0, phi1, &Phi::composePre);
-                    for (const Phi& phi : composed) {
-                        changed = addTransition(answer, rule.q1, phi, firstTransition.to) || changed;
-                    }
+        // 新規遷移をpushの1本目として使う場合。
+        const auto firstRules = pushRulesByTarget.find(transition.from);
+        if (firstRules != pushRulesByTarget.end()) {
+            const std::vector<std::size_t> secondTransitions =
+                transitionIndex.outgoing(transition.to);
+            for (const std::size_t ruleIndex : firstRules->second) {
+                for (const std::size_t secondTransition : secondTransitions) {
+                    schedule({
+                        RuleKind::Push,
+                        ruleIndex,
+                        transitionNumber,
+                        secondTransition});
                 }
+            }
+        }
+
+        // 新規遷移をpushの2本目として使う場合。こちらを省くと、先に存在した
+        // q->q' と後から追加された q'->q'' の組を取りこぼす。
+        const std::vector<std::size_t> firstTransitions =
+            transitionIndex.incoming(transition.from);
+        for (const std::size_t firstTransitionNumber : firstTransitions) {
+            const RATransition firstTransition = answer.delta[firstTransitionNumber];
+            const auto secondRules = pushRulesByTarget.find(firstTransition.from);
+            if (secondRules == pushRulesByTarget.end()) {
                 continue;
             }
+            for (const std::size_t ruleIndex : secondRules->second) {
+                schedule({
+                    RuleKind::Push,
+                    ruleIndex,
+                    firstTransitionNumber,
+                    transitionNumber});
+            }
+        }
+    };
 
+    // δ0から成立する作業項目を一度だけ登録する。
+    for (std::size_t transitionNumber = 0;
+         transitionNumber < answer.delta.size();
+         ++transitionNumber) {
+        scheduleDependenciesOfTransition(transitionNumber);
+    }
+
+    auto insertAndSchedule = [&](int from, const Phi& phi, int to) {
+        const std::optional<std::size_t> inserted = transitionIndex.insert(from, phi, to);
+        if (inserted.has_value()) {
+            scheduleDependenciesOfTransition(*inserted);
+        }
+    };
+
+    // FIFOは論文で未指定の「どの成立済みの組を次に選ぶか」だけを固定する。
+    // 1項目の処理中に得たδnewはRAへunionされ、その依存項目は現在の項目が
+    // 終わった後に処理されるため、Algorithm 1のh→h+1に対応する。
+    while (!pending.empty()) {
+        const PreWorkItem item = pending.front();
+        pending.pop_front();
+        if (trace != nullptr) {
+            ++trace->checkedWorkItems;
+        }
+
+        const Rule& rule = rpds.rules[item.ruleIndex];
+        const Phi& phi0 = rpds.getPhi(rule.phi);
+        const std::size_t transitionsBefore = answer.delta.size();
+        const std::size_t acceptingConditionsBefore = answer.acceptingConditions.size();
+        std::vector<std::size_t> premises;
+
+        if (item.kind == RuleKind::Pop) {
+            // Algorithm 1, Lines 10-11: δnew = {(p,phi0)->q}。
+            insertAndSchedule(rule.q1, phi0, rule.q2);
+        } else if (item.kind == RuleKind::Replace) {
+            premises.push_back(item.firstTransitionIndex);
+            const RATransition firstTransition = answer.delta[item.firstTransitionIndex];
+            const Phi& phi1 = answer.getPhi(firstTransition.phi);
+            const int pushedRegister = rule.gamma[0];
+
+            // Algorithm 1, Lines 7-9 と Definition 3.5。
+            if (linkedForPre(phi0, phi1)
+                && phi1.sameClass(pushedRegister, phi1.topIndex())) {
+                const auto& composed = cachedComposition(
+                    cache, "pre", phi0, phi1, &Phi::composePre);
+                for (const Phi& phi : composed) {
+                    insertAndSchedule(rule.q1, phi, firstTransition.to);
+                }
+            }
+        } else {
+            premises.push_back(item.firstTransitionIndex);
+            premises.push_back(item.secondTransitionIndex);
+            const RATransition firstTransition = answer.delta[item.firstTransitionIndex];
+            const RATransition secondTransition = answer.delta[item.secondTransitionIndex];
+            const Phi& phi1 = answer.getPhi(firstTransition.phi);
+            const Phi& phi2 = answer.getPhi(secondTransition.phi);
             const int firstPushedRegister = rule.gamma[0];
             const int secondPushedRegister = rule.gamma[1];
 
-            // Algorithm 1, Lines 4-6 (push):
-            // pushはスタックへ2値を積むため、RA側では連続する2遷移を選ぶ。
-            //   RPDS: p --phi0--> q
-            //   RA  : q --phi1--> q' --phi2--> q''
-            // 3本を合成し、最終的に p から q'' へのRA遷移を追加する。
-            for (const RATransition& firstTransition : firstTransitions) {
-                const Phi& phi1 = answer.getPhi(firstTransition.phi);
-                if (!linkedForPre(phi0, phi1)
-                    || !phi1.sameClass(firstPushedRegister, phi1.topIndex())) {
-                    continue;
+            // Algorithm 1, Lines 4-6 と Definition 3.4。
+            bool pushCondition = linkedForPre(phi0, phi1)
+                && phi1.sameClass(firstPushedRegister, phi1.topIndex())
+                && linkedForPre(phi1, phi2);
+            for (int i = 0; pushCondition && i < rpds.k; ++i) {
+                if (phi1.sameClass(secondPushedRegister, rpds.k + i)
+                    != phi2.sameClass(i, phi2.topIndex())) {
+                    pushCondition = false;
                 }
+            }
 
-                const std::vector<RATransition> secondTransitions =
-                    answer.getTransitionsFrom(firstTransition.to);
-                for (const RATransition& secondTransition : secondTransitions) {
-                    const Phi& phi2 = answer.getPhi(secondTransition.phi);
-                    if (!linkedForPre(phi1, phi2)) {
-                        continue;
-                    }
-
-                    bool pushCondition = true;
+            if (pushCondition) {
+                const auto& firstComposition = cachedComposition(
+                    cache, "pre", phi1, phi2, &Phi::composePre);
+                for (const Phi& phi12 : firstComposition) {
+                    bool phiNewCondition = true;
                     for (int i = 0; i < rpds.k; ++i) {
-                        // Definition 3.4 の push 条件:
-                        // 2番目に積む値と、次のRA遷移が読むtopの対応を確認する。
-                        if (phi1.sameClass(secondPushedRegister, rpds.k + i)
-                            != phi2.sameClass(i, phi2.topIndex())) {
-                            pushCondition = false;
+                        if (phi12.sameClass(secondPushedRegister, rpds.k + i)
+                            != phi2.sameClass(phi2.topIndex(), rpds.k + i)) {
+                            phiNewCondition = false;
                             break;
                         }
                     }
-                    if (!pushCondition) {
+                    if (!phiNewCondition) {
                         continue;
                     }
 
-                    const auto& firstComposition = cachedComposition(
-                        cache, "pre", phi1, phi2, &Phi::composePre);
-                    for (const Phi& phi12 : firstComposition) {
-                        // Definition 3.4 の Phi_new に現れる追加条件を満たす
-                        // phi12 だけを残す。
-                        bool phiNewCondition = true;
-                        for (int i = 0; i < rpds.k; ++i) {
-                            if (phi12.sameClass(secondPushedRegister, rpds.k + i)
-                                != phi2.sameClass(phi2.topIndex(), rpds.k + i)) {
-                                phiNewCondition = false;
-                                break;
-                            }
-                        }
-                        if (!phiNewCondition) {
-                            continue;
-                        }
-
-                        const auto& finalComposition = cachedComposition(
-                            cache, "pre", phi0, phi12, &Phi::composePre);
-                        for (const Phi& phi : finalComposition) {
-                            changed = addTransition(answer, rule.q1, phi, secondTransition.to) || changed;
-                        }
+                    const auto& finalComposition = cachedComposition(
+                        cache, "pre", phi0, phi12, &Phi::composePre);
+                    for (const Phi& phi : finalComposition) {
+                        insertAndSchedule(rule.q1, phi, secondTransition.to);
                     }
                 }
             }
         }
+
+        recordProductiveStep(
+            trace,
+            item.ruleIndex,
+            item.kind,
+            std::move(premises),
+            transitionsBefore,
+            acceptingConditionsBefore,
+            answer);
     }
 
     return answer;
 }
 
-RA Algorithm::postStar(const RPDS& rpds, const RA& input) const {
+RA Algorithm::postStar(
+    const RPDS& rpds,
+    const RA& input,
+    SaturationTrace* trace) const {
+
     validateInputs(rpds, input, true);
+    initializeTrace(trace, input);
     RA answer = input;
     CompositionCache cache;
 
@@ -236,80 +445,206 @@ RA Algorithm::postStar(const RPDS& rpds, const RA& input) const {
         }
     }
 
-    // Lines 3-15: 遷移と受理条件が増えなくなるまで飽和させる。
-    bool changed = true;
-    while (changed) {
-        changed = false;
+    // ここまでが論文Line 2のA0。以降に追加された遷移・受理条件だけが
+    // Algorithm 2の反復で得られた差分になる。
+    TransitionIndex transitionIndex(answer);
+    setInitialTraceCounts(trace, answer);
 
-        for (std::size_t ruleIndex = 0; ruleIndex < rpds.rules.size(); ++ruleIndex) {
-            const Rule& rule = rpds.rules[ruleIndex];
-            const Phi& phi0 = rpds.getPhi(rule.phi);
+    std::map<int, std::vector<std::size_t>> rulesBySource;
+    std::map<int, std::vector<std::size_t>> popRulesBySource;
+    for (std::size_t ruleIndex = 0; ruleIndex < rpds.rules.size(); ++ruleIndex) {
+        const Rule& rule = rpds.rules[ruleIndex];
+        rulesBySource[rule.q1].push_back(ruleIndex);
+        if (rule.kind() == RuleKind::Pop) {
+            popRulesBySource[rule.q1].push_back(ruleIndex);
+        }
+    }
 
-            // post*ではRPDS遷移を逆向きにRAへ取り込むため、phi0^{-1} を使う。
-            const Phi inversePhi0 = phi0.inverse();
-            const std::vector<RATransition> firstTransitions = answer.getTransitionsFrom(rule.q1);
+    // 1項目はAlgorithm 2 Line 5の選択 (RPDS規則r, RAの1本目r1)。
+    // popでは後からr2や受理条件が増えるため、同じ選択を再登録できる。
+    std::deque<PostWorkItem> pending;
+    std::set<PostWorkItem> queued;
+    std::set<PostWorkItem> completedSingleTransitionItems;
+    std::set<std::tuple<std::size_t, std::size_t, std::size_t>> processedPopTriples;
+    std::set<PostWorkItem> processedPopAcceptingConditions;
 
-            for (const RATransition& firstTransition : firstTransitions) {
+    auto schedule = [&](const PostWorkItem& item) {
+        const RuleKind kind = rpds.rules[item.ruleIndex].kind();
+        if (kind != RuleKind::Pop
+            && completedSingleTransitionItems.count(item) != 0U) {
+            return;
+        }
+        if (queued.insert(item).second) {
+            pending.push_back(item);
+            updateMaximumPending(trace, pending.size());
+        }
+    };
+
+    auto scheduleDependenciesOfTransition = [&](std::size_t transitionNumber) {
+        const RATransition transition = answer.delta[transitionNumber];
+
+        // 新規遷移をLine 5のr1として使う。
+        const auto sourceRules = rulesBySource.find(transition.from);
+        if (sourceRules != rulesBySource.end()) {
+            for (const std::size_t ruleIndex : sourceRules->second) {
+                schedule({ruleIndex, transitionNumber});
+            }
+        }
+
+        // 新規遷移をpopのr2として使う。既に処理済みのr1との組も再び
+        // 有効になるため、r1の作業項目を再登録する。
+        const std::vector<std::size_t> firstTransitions =
+            transitionIndex.incoming(transition.from);
+        for (const std::size_t firstTransitionNumber : firstTransitions) {
+            const RATransition firstTransition = answer.delta[firstTransitionNumber];
+            const auto popRules = popRulesBySource.find(firstTransition.from);
+            if (popRules == popRulesBySource.end()) {
+                continue;
+            }
+            for (const std::size_t ruleIndex : popRules->second) {
+                schedule({ruleIndex, firstTransitionNumber});
+            }
+        }
+    };
+
+    auto scheduleDependenciesOfAcceptingCondition =
+        [&](const AcceptCondition& condition) {
+            // 新しいAcc条件により、以前は受理条件を満たさなかったpopのr1が
+            // 有効になる。finalStatesは静的なワイルドカードなので、r1を
+            // 最初に処理した時点で既に検査される。
+            const std::vector<std::size_t> firstTransitions =
+                transitionIndex.incoming(condition.state);
+            for (const std::size_t firstTransitionNumber : firstTransitions) {
+                const RATransition firstTransition = answer.delta[firstTransitionNumber];
                 const Phi& phi1 = answer.getPhi(firstTransition.phi);
-                const auto& middleComposition = cachedComposition(
-                    cache, "middle", inversePhi0, phi1, &Phi::composeMiddle);
+                if (phi1.latter() != condition.relation) {
+                    continue;
+                }
+                const auto popRules = popRulesBySource.find(firstTransition.from);
+                if (popRules == popRulesBySource.end()) {
+                    continue;
+                }
+                for (const std::size_t ruleIndex : popRules->second) {
+                    schedule({ruleIndex, firstTransitionNumber});
+                }
+            }
+        };
 
-                // Algorithm 2, Lines 6-7 (push):
-                // Line 2で作った <r> から、2番目にpushされた j2 の値を読んで
-                // q' へ進む遷移を追加する。
-                if (rule.kind() == RuleKind::Push) {
-                    const int secondPushedRegister = rule.gamma[1];
-                    for (const Phi& phi : middleComposition) {
-                        if (phi.sameClass(secondPushedRegister, phi.topIndex())) {
-                            changed = addTransition(
-                                answer,
-                                intermediateState[ruleIndex],
-                                phi,
-                                firstTransition.to) || changed;
-                        }
-                    }
+    // A0の全遷移から、最初のLine 5選択を作る。
+    for (std::size_t transitionNumber = 0;
+         transitionNumber < answer.delta.size();
+         ++transitionNumber) {
+        scheduleDependenciesOfTransition(transitionNumber);
+    }
+
+    auto insertTransitionAndSchedule = [&](int from, const Phi& phi, int to) {
+        const std::optional<std::size_t> inserted = transitionIndex.insert(from, phi, to);
+        if (inserted.has_value()) {
+            scheduleDependenciesOfTransition(*inserted);
+        }
+    };
+
+    auto insertAcceptingConditionAndSchedule =
+        [&](int state, const RegisterRelation& relation) {
+            if (!answer.addAcceptCondition(state, relation)) {
+                return;
+            }
+            // vector再確保の影響を受けないよう値をコピーして渡す。
+            const AcceptCondition inserted = answer.acceptingConditions.back();
+            scheduleDependenciesOfAcceptingCondition(inserted);
+        };
+
+    while (!pending.empty()) {
+        const PostWorkItem item = pending.front();
+        pending.pop_front();
+        // 処理開始前にqueuedから外す。処理中に新しいr2/Accが生じた場合、
+        // 同じpop選択を次の反復として再登録できるようにするため。
+        queued.erase(item);
+        if (trace != nullptr) {
+            ++trace->checkedWorkItems;
+        }
+
+        const Rule& rule = rpds.rules[item.ruleIndex];
+        if (rule.kind() != RuleKind::Pop) {
+            // push/replaceはr1だけに依存するので同じ組を一度だけ処理する。
+            if (!completedSingleTransitionItems.insert(item).second) {
+                continue;
+            }
+        }
+
+        const RATransition firstTransition = answer.delta[item.firstTransitionIndex];
+        const Phi& phi0 = rpds.getPhi(rule.phi);
+        const Phi& phi1 = answer.getPhi(firstTransition.phi);
+        const Phi inversePhi0 = phi0.inverse();
+        const auto& middleComposition = cachedComposition(
+            cache, "middle", inversePhi0, phi1, &Phi::composeMiddle);
+
+        const std::size_t transitionsBefore = answer.delta.size();
+        const std::size_t acceptingConditionsBefore = answer.acceptingConditions.size();
+
+        if (rule.kind() == RuleKind::Push) {
+            // Algorithm 2, Lines 6-7。
+            const int secondPushedRegister = rule.gamma[1];
+            for (const Phi& phi : middleComposition) {
+                if (phi.sameClass(secondPushedRegister, phi.topIndex())) {
+                    insertTransitionAndSchedule(
+                        intermediateState[item.ruleIndex],
+                        phi,
+                        firstTransition.to);
+                }
+            }
+        } else if (rule.kind() == RuleKind::Replace) {
+            // Algorithm 2, Lines 8-9。
+            const int pushedRegister = rule.gamma[0];
+            for (const Phi& phi : middleComposition) {
+                if (phi.sameClass(pushedRegister, phi.topIndex())) {
+                    insertTransitionAndSchedule(rule.q2, phi, firstTransition.to);
+                }
+            }
+        } else {
+            // Algorithm 2, Lines 10-11: 新しく有効になったAcc条件を一度だけ処理。
+            if (processedPopAcceptingConditions.count(item) == 0U
+                && answer.hasAcceptCondition(firstTransition.to, phi1.latter())) {
+                processedPopAcceptingConditions.insert(item);
+                if (!middleComposition.empty()) {
+                    insertAcceptingConditionAndSchedule(rule.q2, phi0.latter());
+                }
+            }
+
+            // popのδnewは、現在のδhにあるr2をすべて対象にする。同じ
+            // (r,r1,r2) は集合で記録し、後の再実行では新しいr2だけを合成する。
+            const std::vector<std::size_t> secondTransitions =
+                transitionIndex.outgoing(firstTransition.to);
+            for (const std::size_t secondTransitionNumber : secondTransitions) {
+                const auto triple = std::make_tuple(
+                    item.ruleIndex,
+                    item.firstTransitionIndex,
+                    secondTransitionNumber);
+                if (!processedPopTriples.insert(triple).second) {
                     continue;
                 }
 
-                // Algorithm 2, Lines 8-9 (replace):
-                // 更新後の j1 の値がtopになる合成結果だけを追加する。
-                if (rule.kind() == RuleKind::Replace) {
-                    const int pushedRegister = rule.gamma[0];
-                    for (const Phi& phi : middleComposition) {
-                        if (phi.sameClass(pushedRegister, phi.topIndex())) {
-                            changed = addTransition(answer, rule.q2, phi, firstTransition.to) || changed;
-                        }
-                    }
-                    continue;
-                }
-
-                // Algorithm 2, Lines 10-11 (pop):
-                // pop後のスタックが空の場合に備えて受理条件を追加する。
-                // q' が phi1 の latter image で受理可能なら、RPDS遷移先 q も
-                // phi0 の latter image で受理可能になる。
-                if (!middleComposition.empty()
-                    && answer.hasAcceptCondition(firstTransition.to, phi1.latter())) {
-                    changed = answer.addAcceptCondition(rule.q2, phi0.latter()) || changed;
-                }
-
-                const std::vector<RATransition> secondTransitions =
-                    answer.getTransitionsFrom(firstTransition.to);
-
-                // pop後もスタックに値が残る場合は、次のRA遷移を1本先読みする。
-                // (phi0^{-1} o_M phi1) o_R phi2 を計算し、epsilon遷移を
-                // 導入せずに q から q'' への1遷移へまとめる。
-                for (const RATransition& secondTransition : secondTransitions) {
-                    const Phi& phi2 = answer.getPhi(secondTransition.phi);
-                    for (const Phi& middlePhi : middleComposition) {
-                        const auto& rightComposition = cachedComposition(
-                            cache, "right", middlePhi, phi2, &Phi::composeRight);
-                        for (const Phi& phi : rightComposition) {
-                            changed = addTransition(answer, rule.q2, phi, secondTransition.to) || changed;
-                        }
+                const RATransition secondTransition =
+                    answer.delta[secondTransitionNumber];
+                const Phi& phi2 = answer.getPhi(secondTransition.phi);
+                for (const Phi& middlePhi : middleComposition) {
+                    const auto& rightComposition = cachedComposition(
+                        cache, "right", middlePhi, phi2, &Phi::composeRight);
+                    for (const Phi& phi : rightComposition) {
+                        insertTransitionAndSchedule(rule.q2, phi, secondTransition.to);
                     }
                 }
             }
         }
+
+        recordProductiveStep(
+            trace,
+            item.ruleIndex,
+            rule.kind(),
+            {item.firstTransitionIndex},
+            transitionsBefore,
+            acceptingConditionsBefore,
+            answer);
     }
 
     return answer;

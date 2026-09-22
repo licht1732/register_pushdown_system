@@ -26,3 +26,5 @@ add_test(k3_chain_before_fix "/home/licht1732/register_pushdown_system/build-wsl
 set_tests_properties(k3_chain_before_fix PROPERTIES  _BACKTRACE_TRIPLES "/home/licht1732/register_pushdown_system/CMakeLists.txt;43;add_test;/home/licht1732/register_pushdown_system/CMakeLists.txt;0;")
 add_test(k3_chain_after_fix "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_chain_after_fix")
 set_tests_properties(k3_chain_after_fix PROPERTIES  _BACKTRACE_TRIPLES "/home/licht1732/register_pushdown_system/CMakeLists.txt;44;add_test;/home/licht1732/register_pushdown_system/CMakeLists.txt;0;")
+add_test(differential_saturation "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "differential_saturation")
+set_tests_properties(differential_saturation PROPERTIES  _BACKTRACE_TRIPLES "/home/licht1732/register_pushdown_system/CMakeLists.txt;45;add_test;/home/licht1732/register_pushdown_system/CMakeLists.txt;0;")

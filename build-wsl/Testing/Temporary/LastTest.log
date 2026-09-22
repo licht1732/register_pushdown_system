@@ -1,10 +1,10 @@
-Start testing: Sep 15 15:59 JST
+Start testing: Sep 22 12:28 JST
 ----------------------------------------------------------
-1/11 Testing: paper_compositions
-1/11 Test: paper_compositions
+1/12 Testing: paper_compositions
+1/12 Test: paper_compositions
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "paper_compositions"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"paper_compositions" start time: Sep 15 15:59 JST
+"paper_compositions" start time: Sep 22 12:28 JST
 Output:
 ----------------------------------------------------------
 
@@ -48,15 +48,15 @@ All RPDS reproduction tests passed.
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"paper_compositions" end time: Sep 15 15:59 JST
+"paper_compositions" end time: Sep 22 12:28 JST
 "paper_compositions" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-2/11 Testing: pre_pop
-2/11 Test: pre_pop
+2/12 Testing: pre_pop
+2/12 Test: pre_pop
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "pre_pop"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"pre_pop" start time: Sep 15 15:59 JST
+"pre_pop" start time: Sep 22 12:28 JST
 Output:
 ----------------------------------------------------------
 
@@ -72,15 +72,15 @@ All RPDS reproduction tests passed.
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"pre_pop" end time: Sep 15 15:59 JST
+"pre_pop" end time: Sep 22 12:28 JST
 "pre_pop" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-3/11 Testing: pre_replace_push
-3/11 Test: pre_replace_push
+3/12 Testing: pre_replace_push
+3/12 Test: pre_replace_push
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "pre_replace_push"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"pre_replace_push" start time: Sep 15 15:59 JST
+"pre_replace_push" start time: Sep 22 12:28 JST
 Output:
 ----------------------------------------------------------
 
@@ -104,15 +104,15 @@ All RPDS reproduction tests passed.
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"pre_replace_push" end time: Sep 15 15:59 JST
+"pre_replace_push" end time: Sep 22 12:28 JST
 "pre_replace_push" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-4/11 Testing: post_replace_pop
-4/11 Test: post_replace_pop
+4/12 Testing: post_replace_pop
+4/12 Test: post_replace_pop
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "post_replace_pop"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"post_replace_pop" start time: Sep 15 15:59 JST
+"post_replace_pop" start time: Sep 22 12:28 JST
 Output:
 ----------------------------------------------------------
 
@@ -149,15 +149,15 @@ All RPDS reproduction tests passed.
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"post_replace_pop" end time: Sep 15 15:59 JST
+"post_replace_pop" end time: Sep 22 12:28 JST
 "post_replace_pop" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-5/11 Testing: post_paper_example
-5/11 Test: post_paper_example
+5/12 Testing: post_paper_example
+5/12 Test: post_paper_example
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "post_paper_example"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"post_paper_example" start time: Sep 15 15:59 JST
+"post_paper_example" start time: Sep 22 12:28 JST
 Output:
 ----------------------------------------------------------
 
@@ -188,15 +188,15 @@ All RPDS reproduction tests passed.
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"post_paper_example" end time: Sep 15 15:59 JST
+"post_paper_example" end time: Sep 22 12:28 JST
 "post_paper_example" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-6/11 Testing: k3_partition_enumeration
-6/11 Test: k3_partition_enumeration
+6/12 Testing: k3_partition_enumeration
+6/12 Test: k3_partition_enumeration
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_partition_enumeration"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"k3_partition_enumeration" start time: Sep 15 15:59 JST
+"k3_partition_enumeration" start time: Sep 22 12:28 JST
 Output:
 ----------------------------------------------------------
 
@@ -214,15 +214,15 @@ All RPDS reproduction tests passed.
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"k3_partition_enumeration" end time: Sep 15 15:59 JST
+"k3_partition_enumeration" end time: Sep 22 12:28 JST
 "k3_partition_enumeration" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-7/11 Testing: thesis_experiment1
-7/11 Test: thesis_experiment1
+7/12 Testing: thesis_experiment1
+7/12 Test: thesis_experiment1
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "thesis_experiment1"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"thesis_experiment1" start time: Sep 15 15:59 JST
+"thesis_experiment1" start time: Sep 22 12:28 JST
 Output:
 ----------------------------------------------------------
 
@@ -241,27 +241,37 @@ Output:
     q1 --{{x1,x'2,top}, {x2,x'1}, {x3,x'3}}--> q3
   Added transitions (6):
     p1 --{{x1,x2,x'1}, {x3,x'2,x'3,top}}--> q2
-    p2 --{{x1,x2,x'1}, {x3,x'3}, {x'2,top}}--> q5
     p3 --{{x1,x'2}, {x2,x'1}, {x3}, {x'3,top}}--> q1
     p3 --{{x1,x'2}, {x2}, {x3,x'1}, {x'3,top}}--> q1
     p3 --{{x1,x'2}, {x2}, {x3}, {x'1}, {x'3,top}}--> q1
+    p2 --{{x1,x2,x'1}, {x3,x'3}, {x'2,top}}--> q5
     p4 --{{x1,x'1}, {x2}, {x3,x'2,x'3,top}}--> q2
   Final transition count: 11
+  Algorithm 1 worklist trace:
+    Input delta count       : 5
+    A0 delta count          : 5
+    Checked work items      : 6
+    Productive iterations   : 4
+    Maximum pending items   : 4
+    h=0: rule[0] pop, premises=(none), +delta=1, +Acc=0
+    h=1: rule[2] push, premises=delta[0],delta[1], +delta=3, +Acc=0
+    h=2: rule[1] replace, premises=delta[3], +delta=1, +Acc=0
+    h=3: rule[3] replace, premises=delta[5], +delta=1, +Acc=0
 [PASS] thesis_experiment1
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.01 sec
+Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"thesis_experiment1" end time: Sep 15 15:59 JST
+"thesis_experiment1" end time: Sep 22 12:28 JST
 "thesis_experiment1" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-8/11 Testing: thesis_experiment2
-8/11 Test: thesis_experiment2
+8/12 Testing: thesis_experiment2
+8/12 Test: thesis_experiment2
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "thesis_experiment2"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"thesis_experiment2" start time: Sep 15 15:59 JST
+"thesis_experiment2" start time: Sep 22 12:28 JST
 Output:
 ----------------------------------------------------------
 
@@ -290,21 +300,29 @@ Output:
   Unique added      : 209
   Final transitions : 211
   Full report       : /home/licht1732/register_pushdown_system/build-wsl/thesis_experiment2_added_transitions.txt
+  Algorithm 1 worklist trace:
+    Input delta count       : 2
+    A0 delta count          : 2
+    Checked work items      : 74
+    Productive iterations   : 2
+    Maximum pending items   : 73
+    h=0: rule[0] push, premises=delta[0],delta[1], +delta=73, +Acc=0
+    h=1: rule[1] replace, premises=delta[2], +delta=136, +Acc=0
 [PASS] thesis_experiment2
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   5.70 sec
+Test time =   1.69 sec
 ----------------------------------------------------------
 Test Passed.
-"thesis_experiment2" end time: Sep 15 15:59 JST
-"thesis_experiment2" time elapsed: 00:00:05
+"thesis_experiment2" end time: Sep 22 12:29 JST
+"thesis_experiment2" time elapsed: 00:00:01
 ----------------------------------------------------------
 
-9/11 Testing: k3_multi_round_replace
-9/11 Test: k3_multi_round_replace
+9/12 Testing: k3_multi_round_replace
+9/12 Test: k3_multi_round_replace
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_multi_round_replace"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"k3_multi_round_replace" start time: Sep 15 15:59 JST
+"k3_multi_round_replace" start time: Sep 22 12:29 JST
 Output:
 ----------------------------------------------------------
 
@@ -330,15 +348,15 @@ All RPDS reproduction tests passed.
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"k3_multi_round_replace" end time: Sep 15 15:59 JST
+"k3_multi_round_replace" end time: Sep 22 12:29 JST
 "k3_multi_round_replace" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-10/11 Testing: k3_chain_before_fix
-10/11 Test: k3_chain_before_fix
+10/12 Testing: k3_chain_before_fix
+10/12 Test: k3_chain_before_fix
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_chain_before_fix"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"k3_chain_before_fix" start time: Sep 15 15:59 JST
+"k3_chain_before_fix" start time: Sep 22 12:29 JST
 Output:
 ----------------------------------------------------------
 
@@ -363,18 +381,18 @@ Output:
 [PASS] k3_chain_before_fix
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.01 sec
+Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"k3_chain_before_fix" end time: Sep 15 15:59 JST
+"k3_chain_before_fix" end time: Sep 22 12:29 JST
 "k3_chain_before_fix" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-11/11 Testing: k3_chain_after_fix
-11/11 Test: k3_chain_after_fix
+11/12 Testing: k3_chain_after_fix
+11/12 Test: k3_chain_after_fix
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_chain_after_fix"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"k3_chain_after_fix" start time: Sep 15 15:59 JST
+"k3_chain_after_fix" start time: Sep 22 12:29 JST
 Output:
 ----------------------------------------------------------
 
@@ -393,8 +411,98 @@ All RPDS reproduction tests passed.
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"k3_chain_after_fix" end time: Sep 15 15:59 JST
+"k3_chain_after_fix" end time: Sep 22 12:29 JST
 "k3_chain_after_fix" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Sep 15 15:59 JST
+12/12 Testing: differential_saturation
+12/12 Test: differential_saturation
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "differential_saturation"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"differential_saturation" start time: Sep 22 12:29 JST
+Output:
+----------------------------------------------------------
+
+[Differential pre*: first push edge is added later]
+  Input transitions (2):
+    source --{{x1,x'1,top}}--> middle
+    middle --{{x1,x'1,top}}--> final
+  Added transitions (2):
+    q --{{x1,x'1,top}}--> middle
+    p --{{x1,x'1}, {top}}--> final
+  Final transition count: 4
+  Algorithm 1 worklist trace:
+    Input delta count       : 2
+    A0 delta count          : 2
+    Checked work items      : 2
+    Productive iterations   : 2
+    Maximum pending items   : 1
+    h=0: rule[1] replace, premises=delta[0], +delta=1, +Acc=0
+    h=1: rule[0] push, premises=delta[2],delta[1], +delta=1, +Acc=0
+
+[Differential pre*: second push edge is added later]
+  Input transitions (2):
+    q --{{x1,x'1,top}}--> middle
+    source --{{x1,x'1,top}}--> final
+  Added transitions (2):
+    middle --{{x1,x'1,top}}--> final
+    p --{{x1,x'1}, {top}}--> final
+  Final transition count: 4
+  Algorithm 1 worklist trace:
+    Input delta count       : 2
+    A0 delta count          : 2
+    Checked work items      : 2
+    Productive iterations   : 2
+    Maximum pending items   : 1
+    h=0: rule[1] replace, premises=delta[1], +delta=1, +Acc=0
+    h=1: rule[0] push, premises=delta[0],delta[2], +delta=1, +Acc=0
+
+[Differential post*: pop second edge is added later]
+  Input transitions (1):
+    source --{{x1,x'1,top}}--> final
+  Added transitions (3):
+    pushed --{{x1,x'1,top}}--> <push-middle>
+    <push-middle> --{{x1,x'1,top}}--> final
+    pop-target --{{x1,x'1,top}}--> final
+  Final transition count: 4
+  Algorithm 2 worklist trace:
+    Input delta count       : 1
+    A0 delta count          : 2
+    Checked work items      : 2
+    Productive iterations   : 2
+    Maximum pending items   : 2
+    h=0: rule[0] push, premises=delta[0], +delta=1, +Acc=0
+    h=1: rule[1] pop, premises=delta[1], +delta=1, +Acc=0
+
+[Differential post*: pop first edge is added later]
+  Input transitions (1):
+    source --{{x1,x'1,top}}--> final
+  Added transitions (1):
+    replaced --{{x1,x'1,top}}--> final
+  Final transition count: 2
+  Accepting-condition difference:
+    Wildcard final states: final
+    Input exact conditions (0):
+      (none)
+    Added exact conditions (1):
+      pop-target : {{x1}}
+    Final exact-condition count: 1
+  Algorithm 2 worklist trace:
+    Input delta count       : 1
+    A0 delta count          : 1
+    Checked work items      : 2
+    Productive iterations   : 2
+    Maximum pending items   : 1
+    h=0: rule[0] replace, premises=delta[0], +delta=1, +Acc=0
+    h=1: rule[1] pop, premises=delta[1], +delta=0, +Acc=1
+[PASS] differential_saturation
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"differential_saturation" end time: Sep 22 12:29 JST
+"differential_saturation" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Sep 22 12:29 JST

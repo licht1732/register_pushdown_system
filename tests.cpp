@@ -218,6 +218,52 @@ void showAcceptConditionDifference(
               << result.acceptingConditions.size() << '\n';
 }
 
+const char* ruleKindName(RuleKind kind) {
+    switch (kind) {
+    case RuleKind::Pop:
+        return "pop";
+    case RuleKind::Replace:
+        return "replace";
+    case RuleKind::Push:
+        return "push";
+    }
+    return "unknown";
+}
+
+// Algorithm内部の差分worklist記録を表示する。既存の「結果差分」の表示とは
+// 異なり、こちらは論文の1反復に対応するproductive stepを直接確認できる。
+void showSaturationTrace(const std::string& title, const SaturationTrace& trace) {
+    std::cout << "  " << title << "\n"
+              << "    Input delta count       : " << trace.inputTransitions << '\n'
+              << "    A0 delta count          : " << trace.initialTransitions << '\n'
+              << "    Checked work items      : " << trace.checkedWorkItems << '\n'
+              << "    Productive iterations   : " << trace.productiveSteps.size() << '\n'
+              << "    Maximum pending items   : " << trace.maximumPendingWorkItems << '\n';
+
+    for (std::size_t stepIndex = 0;
+         stepIndex < trace.productiveSteps.size();
+         ++stepIndex) {
+        const SaturationStep& step = trace.productiveSteps[stepIndex];
+        std::cout << "    h=" << stepIndex
+                  << ": rule[" << step.ruleIndex << "] "
+                  << ruleKindName(step.ruleKind) << ", premises=";
+        if (step.premiseTransitionIndices.empty()) {
+            std::cout << "(none)";
+        } else {
+            for (std::size_t index = 0;
+                 index < step.premiseTransitionIndices.size();
+                 ++index) {
+                if (index != 0U) {
+                    std::cout << ',';
+                }
+                std::cout << "delta[" << step.premiseTransitionIndices[index] << ']';
+            }
+        }
+        std::cout << ", +delta=" << step.addedTransitions
+                  << ", +Acc=" << step.addedAcceptingConditions << '\n';
+    }
+}
+
 // 合成テストの結果を順番付きで表示する。空集合も明示するので、
 // 「合成できなかった」ことを成功結果として確認できる。
 void printPhiResults(const std::string& label, const std::vector<Phi>& values) {
@@ -829,7 +875,8 @@ void testThesisK3Experiment1() {
     }
 
     // 卒論自身が正当性保証の対象外と断った上で行っている動作実験を再現する。
-    const RA result = Algorithm().preStar(rpds, input, false);
+    SaturationTrace trace;
+    const RA result = Algorithm().preStar(rpds, input, false, &trace);
 
     const std::map<int, std::string> stateNames = {
         {p1, "p1"}, {p2, "p2"}, {p3, "p3"}, {p4, "p4"}, {p5, "p5"},
@@ -848,6 +895,7 @@ void testThesisK3Experiment1() {
         input,
         result,
         stateNames);
+    showSaturationTrace("Algorithm 1 worklist trace:", trace);
 
     const Phi phi10 = Phi::fromClasses(3, {{0, 1, 3}, {2, 5}, {4, 6}});
     const Phi phi11 = Phi::fromClasses(3, {{0, 4}, {1, 3}, {2}, {5, 6}});
@@ -859,6 +907,8 @@ void testThesisK3Experiment1() {
             "the thesis k=3 input must be rejected by the default strict validation");
     require(result.delta.size() == input.delta.size() + 6U,
             "the thesis k=3 example must add exactly six transitions");
+    require(trace.checkedWorkItems == 6U && trace.productiveSteps.size() == 4U,
+            "Experiment 1 must use six differential items with four productive iterations");
     require(containsTransition(result, p1, phi1, q2),
             "the thesis k=3 example is missing (p1,phi1)->q2");
     require(containsTransition(result, p2, phi10, q5),
@@ -1027,7 +1077,8 @@ void testThesisK5Experiment2() {
     require(phiNew2Occurrences.size() == 10348U,
             "the filtered p1 candidates must produce 10,348 p2 candidate occurrences");
 
-    const RA result = Algorithm().preStar(rpds, input);
+    SaturationTrace trace;
+    const RA result = Algorithm().preStar(rpds, input, &trace);
     const std::map<int, std::string> stateNames = {
         {p1, "p1"}, {p2, "p2"}, {q1, "q1"}, {q2, "q2"}, {q3, "q3"}
     };
@@ -1042,6 +1093,7 @@ void testThesisK5Experiment2() {
         stateNames,
         paperCandidateMultiplicities,
         filteredCandidateMultiplicities);
+    showSaturationTrace("Algorithm 1 worklist trace:", trace);
 
     std::size_t fromP1ToQ3 = 0;
     std::size_t fromP2ToQ3 = 0;
@@ -1073,6 +1125,8 @@ void testThesisK5Experiment2() {
             "semantic deduplication must add exactly 209 transitions");
     require(result.delta.size() == 211U,
             "the deduplicated Experiment 2 result must contain exactly 211 transitions");
+    require(trace.checkedWorkItems == 74U && trace.productiveSteps.size() == 2U,
+            "Experiment 2 must check 74 differential items and have two productive iterations");
 
     // 飽和前から存在した2本も失われていないことを確認する。
     require(containsTransition(result, q1, phi3, q2),
@@ -1397,6 +1451,266 @@ void testProposedK3ChainAfterFix() {
             "the fixed case must contain one input transition and four added transitions");
 }
 
+void testDifferentialSaturationWorklists() {
+    // 最終結果だけでなく、差分worklistが「後から成立した前提」を両方向から
+    // 発見できることを検証する。k=1なら等値関係が小さく、どの遷移が
+    // どの反復で追加されたかを端末出力でも追いやすい。
+    const Phi keep = Phi::fromClasses(1, {{0, 1}, {2}});
+    const Phi allEqual = Phi::fromClasses(1, {{0, 1, 2}});
+
+    {
+        // pre* pushの1本目 q->middle がreplaceにより後から追加されるケース。
+        // 2本目 middle->final はδ0に既にある。
+        constexpr int p = 0;
+        constexpr int q = 1;
+        constexpr int source = 2;
+        constexpr int middle = 3;
+        constexpr int finalState = 4;
+
+        RPDS rpds(1);
+        for (const int state : {p, q, source}) {
+            rpds.addState(state);
+        }
+        rpds.addPhi(0, keep);
+        rpds.addPhi(1, allEqual);
+
+        Rule push;
+        push.q1 = p;
+        push.phi = 0;
+        push.q2 = q;
+        push.gamma = {0, 0};
+        rpds.addRule(push);
+
+        Rule makeFirst;
+        makeFirst.q1 = q;
+        makeFirst.phi = 1;
+        makeFirst.q2 = source;
+        makeFirst.gamma = {0};
+        rpds.addRule(makeFirst);
+
+        RA input(1);
+        for (const int state : {p, q, source}) {
+            input.addInitialState(state);
+        }
+        input.addState(middle);
+        input.addFinalState(finalState);
+        input.addPhi(0, allEqual);
+        input.addTransition({source, 0, middle});
+        input.addTransition({middle, 0, finalState});
+
+        SaturationTrace trace;
+        const RA result = Algorithm().preStar(rpds, input, &trace);
+        const std::map<int, std::string> names = {
+            {p, "p"}, {q, "q"}, {source, "source"},
+            {middle, "middle"}, {finalState, "final"}
+        };
+        (void)showTransitionDifference(
+            "Differential pre*: first push edge is added later",
+            input,
+            result,
+            names);
+        showSaturationTrace("Algorithm 1 worklist trace:", trace);
+
+        require(containsTransition(result, q, allEqual, middle),
+                "pre* differential update did not create the late first edge");
+        require(containsTransition(result, p, keep, finalState),
+                "pre* did not revisit push dependencies for a late first edge");
+        require(trace.productiveSteps.size() == 2U,
+                "late-first pre* case must have replace then push as two productive iterations");
+        require(trace.checkedWorkItems == 2U,
+                "late-first pre* case must check only its two affected work items");
+    }
+
+    {
+        // pre* pushの2本目 middle->final がreplaceにより後から追加されるケース。
+        // q->middle はδ0にある。この入力は初期状態middleへ入るため、卒論実験1と
+        // 同じ緩和検証モードを意図的に使う。
+        constexpr int p = 0;
+        constexpr int q = 1;
+        constexpr int middle = 2;
+        constexpr int source = 3;
+        constexpr int finalState = 4;
+
+        RPDS rpds(1);
+        for (const int state : {p, q, middle, source}) {
+            rpds.addState(state);
+        }
+        rpds.addPhi(0, keep);
+        rpds.addPhi(1, allEqual);
+
+        Rule push;
+        push.q1 = p;
+        push.phi = 0;
+        push.q2 = q;
+        push.gamma = {0, 0};
+        rpds.addRule(push);
+
+        Rule makeSecond;
+        makeSecond.q1 = middle;
+        makeSecond.phi = 1;
+        makeSecond.q2 = source;
+        makeSecond.gamma = {0};
+        rpds.addRule(makeSecond);
+
+        RA input(1);
+        for (const int state : {p, q, middle, source}) {
+            input.addInitialState(state);
+        }
+        input.addFinalState(finalState);
+        input.addPhi(0, allEqual);
+        input.addTransition({q, 0, middle});
+        input.addTransition({source, 0, finalState});
+
+        SaturationTrace trace;
+        const RA result = Algorithm().preStar(rpds, input, false, &trace);
+        const std::map<int, std::string> names = {
+            {p, "p"}, {q, "q"}, {middle, "middle"},
+            {source, "source"}, {finalState, "final"}
+        };
+        (void)showTransitionDifference(
+            "Differential pre*: second push edge is added later",
+            input,
+            result,
+            names);
+        showSaturationTrace("Algorithm 1 worklist trace:", trace);
+
+        require(containsTransition(result, middle, allEqual, finalState),
+                "pre* differential update did not create the late second edge");
+        require(containsTransition(result, p, keep, finalState),
+                "pre* did not revisit push dependencies for a late second edge");
+        require(trace.productiveSteps.size() == 2U,
+                "late-second pre* case must have replace then push as two productive iterations");
+        require(trace.checkedWorkItems == 2U,
+                "late-second pre* case must check only its two affected work items");
+    }
+
+    {
+        // post*ではpushのLine 2 scaffoldをpopのr1として使い、push反復で
+        // scaffoldの後ろにr2が追加された後にpop合成できることを確認する。
+        constexpr int source = 0;
+        constexpr int pushedState = 1;
+        constexpr int popTarget = 2;
+        constexpr int finalState = 3;
+
+        RPDS rpds(1);
+        for (const int state : {source, pushedState, popTarget}) {
+            rpds.addState(state);
+        }
+        rpds.addPhi(0, allEqual);
+
+        Rule push;
+        push.q1 = source;
+        push.phi = 0;
+        push.q2 = pushedState;
+        push.gamma = {0, 0};
+        rpds.addRule(push);
+
+        Rule pop;
+        pop.q1 = pushedState;
+        pop.phi = 0;
+        pop.q2 = popTarget;
+        rpds.addRule(pop);
+
+        RA input(1);
+        for (const int state : {source, pushedState, popTarget}) {
+            input.addInitialState(state);
+        }
+        input.addFinalState(finalState);
+        input.addPhi(0, allEqual);
+        input.addTransition({source, 0, finalState});
+
+        SaturationTrace trace;
+        const RA result = Algorithm().postStar(rpds, input, &trace);
+        const int scaffoldState = 4;
+        const std::map<int, std::string> names = {
+            {source, "source"}, {pushedState, "pushed"},
+            {popTarget, "pop-target"}, {finalState, "final"},
+            {scaffoldState, "<push-middle>"}
+        };
+        (void)showTransitionDifference(
+            "Differential post*: pop second edge is added later",
+            input,
+            result,
+            names);
+        showSaturationTrace("Algorithm 2 worklist trace:", trace);
+
+        require(trace.initialTransitions == input.delta.size() + 1U,
+                "post* A0 must contain exactly one push scaffold in this case");
+        require(containsTransition(result, scaffoldState, allEqual, finalState),
+                "post* push did not add the edge after its scaffold");
+        require(containsTransition(result, popTarget, allEqual, finalState),
+                "post* pop did not consume a second edge added after A0");
+        require(trace.productiveSteps.size() == 2U,
+                "late-second post* case must have push then pop as two productive iterations");
+        require(trace.checkedWorkItems == 2U,
+                "late-second post* case must check only its two affected work items");
+    }
+
+    {
+        // replaceで後から追加されたr1をpopが受理条件へ伝播するケース。
+        constexpr int source = 0;
+        constexpr int replacedState = 1;
+        constexpr int popTarget = 2;
+        constexpr int finalState = 3;
+
+        RPDS rpds(1);
+        for (const int state : {source, replacedState, popTarget}) {
+            rpds.addState(state);
+        }
+        rpds.addPhi(0, allEqual);
+
+        Rule replace;
+        replace.q1 = source;
+        replace.phi = 0;
+        replace.q2 = replacedState;
+        replace.gamma = {0};
+        rpds.addRule(replace);
+
+        Rule pop;
+        pop.q1 = replacedState;
+        pop.phi = 0;
+        pop.q2 = popTarget;
+        rpds.addRule(pop);
+
+        RA input(1);
+        for (const int state : {source, replacedState, popTarget}) {
+            input.addInitialState(state);
+        }
+        input.addFinalState(finalState);
+        input.addPhi(0, allEqual);
+        input.addTransition({source, 0, finalState});
+
+        SaturationTrace trace;
+        const RA result = Algorithm().postStar(rpds, input, &trace);
+        const std::map<int, std::string> names = {
+            {source, "source"}, {replacedState, "replaced"},
+            {popTarget, "pop-target"}, {finalState, "final"}
+        };
+        (void)showTransitionDifference(
+            "Differential post*: pop first edge is added later",
+            input,
+            result,
+            names);
+        showAcceptConditionDifference(
+            "Accepting-condition difference:",
+            input,
+            result,
+            names);
+        showSaturationTrace("Algorithm 2 worklist trace:", trace);
+
+        require(containsTransition(result, replacedState, allEqual, finalState),
+                "post* replace did not add the later pop first edge");
+        require(result.hasAcceptCondition(popTarget, allEqual.latter()),
+                "post* pop did not propagate acceptance from a later first edge");
+        require(trace.productiveSteps.size() == 2U,
+                "post* acceptance case must have replace then pop as two productive iterations");
+        require(trace.checkedWorkItems == 2U,
+                "post* acceptance case must check only its two affected work items");
+        require(trace.productiveSteps.back().addedAcceptingConditions == 1U,
+                "the second productive post* iteration must add one accepting condition");
+    }
+}
+
 struct TestCase {
     const char* name;
     void (*run)();
@@ -1414,7 +1728,8 @@ const std::vector<TestCase>& allTestCases() {
         {"thesis_experiment2", &testThesisK5Experiment2},
         {"k3_multi_round_replace", &testNewK3MultiRoundReplaceCase},
         {"k3_chain_before_fix", &testProposedK3ChainBeforeFix},
-        {"k3_chain_after_fix", &testProposedK3ChainAfterFix}
+        {"k3_chain_after_fix", &testProposedK3ChainAfterFix},
+        {"differential_saturation", &testDifferentialSaturationWorklists}
     };
     return cases;
 }
