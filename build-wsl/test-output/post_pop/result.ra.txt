@@ -1,0 +1,20 @@
+number of registers:
+1
+
+Q:
+0 1 2
+
+P:
+0 1
+
+F:
+2
+
+Delta:
+0 1 2
+
+Accept:
+1 1
+
+Phi:
+1 2 1 3

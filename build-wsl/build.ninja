@@ -332,6 +332,7 @@ build ContinuousSubmit: phony CMakeFiles/ContinuousSubmit
 build cmake_object_order_depends_target_rpds_tests: phony || cmake_object_order_depends_target_rpds_core
 
 build CMakeFiles/rpds_tests.dir/tests.cpp.o: CXX_COMPILER__rpds_tests_unscanned_Debug /home/licht1732/register_pushdown_system/tests.cpp || cmake_object_order_depends_target_rpds_tests
+  DEFINES = -DRPDS_TEST_DATA_DIR=\"/home/licht1732/register_pushdown_system/testdata\" -DRPDS_TEST_OUTPUT_DIR=\"/home/licht1732/register_pushdown_system/build-wsl/test-output\"
   DEP_FILE = CMakeFiles/rpds_tests.dir/tests.cpp.o.d
   FLAGS = -g
   INCLUDES = -I/home/licht1732/register_pushdown_system

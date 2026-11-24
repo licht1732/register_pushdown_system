@@ -1,11 +1,11 @@
 #include "Algorithm.h"
+#include "SaturationValidation.h"
 
 #include <algorithm>
 #include <deque>
 #include <map>
 #include <optional>
 #include <set>
-#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -31,21 +31,6 @@ const std::vector<Phi>& cachedComposition(
         return found->second;
     }
     return cache.emplace(key, compose(first, second)).first->second;
-}
-
-void validateInputs(
-    const RPDS& rpds,
-    const RA& input,
-    bool requireNoIncomingInitialTransitions) {
-
-    rpds.validate();
-    input.validate(requireNoIncomingInitialTransitions);
-    if (rpds.k != input.k) {
-        throw std::invalid_argument("RPDS and RA have different register counts");
-    }
-    if (input.initialStates != rpds.states) {
-        throw std::invalid_argument("the RA initial states must equal the RPDS state set P");
-    }
 }
 
 // 卒論 Definition 3.2 の linked 判定。

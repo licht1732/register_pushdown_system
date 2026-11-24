@@ -1,0 +1,16 @@
+paper_compositions 2 0.00336575
+pre_pop 2 0.00242552
+pre_replace_push 2 0.0039788
+post_replace_pop 2 0.00187414
+post_paper_example 2 0.00227697
+k3_partition_enumeration 2 0.20524
+thesis_experiment1 2 0.00310365
+thesis_experiment2 2 0.329156
+k3_multi_round_replace 2 0.0030978
+k3_chain_before_fix 2 0.0032226
+k3_chain_after_fix 2 0.00270881
+differential_saturation 2 0.00427775
+thesis_encoding_io 2 0.0015422
+bdd_compositions 2 0.170333
+bdd_saturation 2 0.0047652
+---

@@ -1,0 +1,21 @@
+# k3_multi_round_replace
+# States: 20=A, 21=B, 22=C, 23=final.
+# Phi symbols: x1..xk, x'1..x'k, top. Successors and registers are one-based.
+
+number of registers:
+3
+
+Q:
+20 21 22 23
+
+P:
+20 21 22
+
+F:
+23
+
+Delta:
+22 1 23
+
+Phi:
+1 4 5 6 7 2 3 1

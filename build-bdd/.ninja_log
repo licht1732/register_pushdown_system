@@ -1,0 +1,18 @@
+# ninja log v5
+4	1353	1795504823779059896	CMakeFiles/rpds_core.dir/Compose.cpp.o	9ddfc673deafdde3
+4	4797	1795504827214612094	CMakeFiles/rpds_core.dir/Algorithm.cpp.o	99ffc42d1e33b83e
+1353	6938	1795504829350377163	CMakeFiles/rpds_core.dir/parser.cpp.o	122125b2306cddeb
+4797	9806	1795504832224309882	CMakeFiles/rpds_core.dir/Phi.cpp.o	d04e13ba223a9c94
+6938	11032	1795504833444149424	CMakeFiles/rpds_core.dir/RA.cpp.o	f1be51adc08d8601
+11032	11630	1795504834044110123	CMakeFiles/rpds_core.dir/rule.cpp.o	42f8dabc04ce1fa0
+9806	12395	1795504834811272987	CMakeFiles/rpds_core.dir/RPDS.cpp.o	e2135b1d87deb1b9
+11630	12914	1795504835322714898	CMakeFiles/rpds_core.dir/SaturationValidation.cpp.o	72c6b9bfc0ad022f
+12395	13319	1795504835725967171	CMakeFiles/rpds_core.dir/UnionFind.cpp.o	941b7ac29ae87f43
+13319	15256	1795504837673380595	CMakeFiles/rpds_pre_compare.dir/pre_compare.cpp.o	4ba131c1e3406bea
+15256	16136	1795504838548733091	CMakeFiles/rpds_tool.dir/main.cpp.o	ad1fbcf65b297d0b
+12915	19910	1795504842325978540	CMakeFiles/rpds_core.dir/PreStarBDD.cpp.o	5e2927f08f42050
+19910	20218	1795504842630954557	librpds_core.a	d238282e8444f7a0
+20218	20586	1795504843004796127	rpds_pre_compare	aaf308d6bd52d863
+20586	20968	1795504843388475632	rpds_tool	ca4374b8c51742a3
+16136	21701	1795504844116482898	CMakeFiles/rpds_tests.dir/tests.cpp.o	35be88bbc51d42f3
+21701	22172	1795504844588703829	rpds_tests	dbdf560c70bef8e7

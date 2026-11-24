@@ -1,0 +1,224 @@
+Thesis Experiment 2 (k=5 pre*)
+Input transitions: 2
+Paper-counted occurrences (unfiltered, duplicates included): 19373
+Definition-filtered occurrences (duplicates included): 10706
+Unique added transitions: 209
+Final transitions: 211
+
+[Route summary]
+p1 -> q3: paper-counted=529, definition-filtered=358, unique-added=73
+p2 -> q3: paper-counted=18844, definition-filtered=10348, unique-added=136
+[Input transitions]
+q1 --{{x1,x'1,top}, {x2}, {x3}, {x4}, {x5}, {x'2}, {x'3}, {x'4}, {x'5}}--> q2
+q2 --{{x1,x'1,x'2}, {x2}, {x3}, {x4}, {x5}, {x'3}, {x'4}, {x'5}, {top}}--> q3
+
+[Added transitions]
+[1] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4}, {x5}, {x'3}, {x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,5,6,7,1  paper-occurrences=73  filtered-occurrences=34
+[2] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3}, {x4}, {x5}, {x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,5,6,1,1  paper-occurrences=21  filtered-occurrences=13
+[3] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'5}, {x4}, {x5}, {x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,5,6,2,1  paper-occurrences=21  filtered-occurrences=13
+[4] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4,x'5}, {x5}, {x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,5,6,3,1  paper-occurrences=21  filtered-occurrences=13
+[5] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4}, {x5,x'5}, {x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,5,6,4,1  paper-occurrences=21  filtered-occurrences=13
+[6] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3}, {x4}, {x5}, {x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,5,1,6,1  paper-occurrences=21  filtered-occurrences=13
+[7] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'4}, {x4}, {x5}, {x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,5,2,6,1  paper-occurrences=21  filtered-occurrences=13
+[8] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4,x'4}, {x5}, {x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,5,3,6,1  paper-occurrences=21  filtered-occurrences=13
+[9] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4}, {x5,x'4}, {x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,5,4,6,1  paper-occurrences=21  filtered-occurrences=13
+[10] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3,x'5}, {x4}, {x5}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,1,2,1  paper-occurrences=5  filtered-occurrences=4
+[11] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3}, {x4,x'5}, {x5}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,1,3,1  paper-occurrences=5  filtered-occurrences=4
+[12] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3}, {x4}, {x5,x'5}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,1,4,1  paper-occurrences=5  filtered-occurrences=4
+[13] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3,x'4}, {x4}, {x5}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,2,1,1  paper-occurrences=5  filtered-occurrences=4
+[14] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'4}, {x4,x'5}, {x5}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,2,3,1  paper-occurrences=5  filtered-occurrences=4
+[15] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'4}, {x4}, {x5,x'5}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,2,4,1  paper-occurrences=5  filtered-occurrences=4
+[16] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3}, {x4,x'4}, {x5}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,3,1,1  paper-occurrences=5  filtered-occurrences=4
+[17] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'5}, {x4,x'4}, {x5}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,3,2,1  paper-occurrences=5  filtered-occurrences=4
+[18] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4,x'4}, {x5,x'5}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,3,4,1  paper-occurrences=5  filtered-occurrences=4
+[19] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3}, {x4}, {x5,x'4}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,4,1,1  paper-occurrences=5  filtered-occurrences=4
+[20] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'5}, {x4}, {x5,x'4}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,4,2,1  paper-occurrences=5  filtered-occurrences=4
+[21] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4,x'5}, {x5,x'4}, {x'3}}--> q3  key=5:0,1,2,3,4,0,0,5,4,3,1  paper-occurrences=5  filtered-occurrences=4
+[22] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3}, {x4}, {x5}, {x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,1,5,6,1  paper-occurrences=21  filtered-occurrences=13
+[23] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'3}, {x4}, {x5}, {x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,2,5,6,1  paper-occurrences=21  filtered-occurrences=13
+[24] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4,x'3}, {x5}, {x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,3,5,6,1  paper-occurrences=21  filtered-occurrences=13
+[25] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4}, {x5,x'3}, {x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,4,5,6,1  paper-occurrences=21  filtered-occurrences=13
+[26] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3,x'5}, {x4}, {x5}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,1,5,2,1  paper-occurrences=5  filtered-occurrences=4
+[27] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3}, {x4,x'5}, {x5}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,1,5,3,1  paper-occurrences=5  filtered-occurrences=4
+[28] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3}, {x4}, {x5,x'5}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,1,5,4,1  paper-occurrences=5  filtered-occurrences=4
+[29] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3,x'3}, {x4}, {x5}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,2,5,1,1  paper-occurrences=5  filtered-occurrences=4
+[30] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'3}, {x4,x'5}, {x5}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,2,5,3,1  paper-occurrences=5  filtered-occurrences=4
+[31] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'3}, {x4}, {x5,x'5}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,2,5,4,1  paper-occurrences=5  filtered-occurrences=4
+[32] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3}, {x4,x'3}, {x5}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,3,5,1,1  paper-occurrences=5  filtered-occurrences=4
+[33] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'5}, {x4,x'3}, {x5}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,3,5,2,1  paper-occurrences=5  filtered-occurrences=4
+[34] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4,x'3}, {x5,x'5}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,3,5,4,1  paper-occurrences=5  filtered-occurrences=4
+[35] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3}, {x4}, {x5,x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,4,5,1,1  paper-occurrences=5  filtered-occurrences=4
+[36] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'5}, {x4}, {x5,x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,4,5,2,1  paper-occurrences=5  filtered-occurrences=4
+[37] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4,x'5}, {x5,x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,0,0,4,5,3,1  paper-occurrences=5  filtered-occurrences=4
+[38] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3,x'4}, {x4}, {x5}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,1,2,5,1  paper-occurrences=5  filtered-occurrences=4
+[39] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3}, {x4,x'4}, {x5}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,1,3,5,1  paper-occurrences=5  filtered-occurrences=4
+[40] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3}, {x4}, {x5,x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,1,4,5,1  paper-occurrences=5  filtered-occurrences=4
+[41] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3,x'3}, {x4}, {x5}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,2,1,5,1  paper-occurrences=5  filtered-occurrences=4
+[42] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'3}, {x4,x'4}, {x5}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,2,3,5,1  paper-occurrences=5  filtered-occurrences=4
+[43] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'3}, {x4}, {x5,x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,2,4,5,1  paper-occurrences=5  filtered-occurrences=4
+[44] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3}, {x4,x'3}, {x5}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,3,1,5,1  paper-occurrences=5  filtered-occurrences=4
+[45] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'4}, {x4,x'3}, {x5}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,3,2,5,1  paper-occurrences=5  filtered-occurrences=4
+[46] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4,x'3}, {x5,x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,3,4,5,1  paper-occurrences=5  filtered-occurrences=4
+[47] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3}, {x4}, {x5,x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,4,1,5,1  paper-occurrences=5  filtered-occurrences=4
+[48] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'4}, {x4}, {x5,x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,4,2,5,1  paper-occurrences=5  filtered-occurrences=4
+[49] p1 --{{x1,x'1,x'2}, {x2,top}, {x3}, {x4,x'4}, {x5,x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,0,0,4,3,5,1  paper-occurrences=5  filtered-occurrences=4
+[50] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3,x'4}, {x4,x'5}, {x5}}--> q3  key=5:0,1,2,3,4,0,0,1,2,3,1  paper-occurrences=1  filtered-occurrences=1
+[51] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3,x'4}, {x4}, {x5,x'5}}--> q3  key=5:0,1,2,3,4,0,0,1,2,4,1  paper-occurrences=1  filtered-occurrences=1
+[52] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3,x'5}, {x4,x'4}, {x5}}--> q3  key=5:0,1,2,3,4,0,0,1,3,2,1  paper-occurrences=1  filtered-occurrences=1
+[53] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3}, {x4,x'4}, {x5,x'5}}--> q3  key=5:0,1,2,3,4,0,0,1,3,4,1  paper-occurrences=1  filtered-occurrences=1
+[54] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3,x'5}, {x4}, {x5,x'4}}--> q3  key=5:0,1,2,3,4,0,0,1,4,2,1  paper-occurrences=1  filtered-occurrences=1
+[55] p1 --{{x1,x'1,x'2}, {x2,x'3,top}, {x3}, {x4,x'5}, {x5,x'4}}--> q3  key=5:0,1,2,3,4,0,0,1,4,3,1  paper-occurrences=1  filtered-occurrences=1
+[56] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3,x'3}, {x4,x'5}, {x5}}--> q3  key=5:0,1,2,3,4,0,0,2,1,3,1  paper-occurrences=1  filtered-occurrences=1
+[57] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3,x'3}, {x4}, {x5,x'5}}--> q3  key=5:0,1,2,3,4,0,0,2,1,4,1  paper-occurrences=1  filtered-occurrences=1
+[58] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3,x'3}, {x4,x'4}, {x5}}--> q3  key=5:0,1,2,3,4,0,0,2,3,1,1  paper-occurrences=1  filtered-occurrences=1
+[59] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'3}, {x4,x'4}, {x5,x'5}}--> q3  key=5:0,1,2,3,4,0,0,2,3,4,1  paper-occurrences=1  filtered-occurrences=1
+[60] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3,x'3}, {x4}, {x5,x'4}}--> q3  key=5:0,1,2,3,4,0,0,2,4,1,1  paper-occurrences=1  filtered-occurrences=1
+[61] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'3}, {x4,x'5}, {x5,x'4}}--> q3  key=5:0,1,2,3,4,0,0,2,4,3,1  paper-occurrences=1  filtered-occurrences=1
+[62] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3,x'5}, {x4,x'3}, {x5}}--> q3  key=5:0,1,2,3,4,0,0,3,1,2,1  paper-occurrences=1  filtered-occurrences=1
+[63] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3}, {x4,x'3}, {x5,x'5}}--> q3  key=5:0,1,2,3,4,0,0,3,1,4,1  paper-occurrences=1  filtered-occurrences=1
+[64] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3,x'4}, {x4,x'3}, {x5}}--> q3  key=5:0,1,2,3,4,0,0,3,2,1,1  paper-occurrences=1  filtered-occurrences=1
+[65] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'4}, {x4,x'3}, {x5,x'5}}--> q3  key=5:0,1,2,3,4,0,0,3,2,4,1  paper-occurrences=1  filtered-occurrences=1
+[66] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3}, {x4,x'3}, {x5,x'4}}--> q3  key=5:0,1,2,3,4,0,0,3,4,1,1  paper-occurrences=1  filtered-occurrences=1
+[67] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'5}, {x4,x'3}, {x5,x'4}}--> q3  key=5:0,1,2,3,4,0,0,3,4,2,1  paper-occurrences=1  filtered-occurrences=1
+[68] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3,x'5}, {x4}, {x5,x'3}}--> q3  key=5:0,1,2,3,4,0,0,4,1,2,1  paper-occurrences=1  filtered-occurrences=1
+[69] p1 --{{x1,x'1,x'2}, {x2,x'4,top}, {x3}, {x4,x'5}, {x5,x'3}}--> q3  key=5:0,1,2,3,4,0,0,4,1,3,1  paper-occurrences=1  filtered-occurrences=1
+[70] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3,x'4}, {x4}, {x5,x'3}}--> q3  key=5:0,1,2,3,4,0,0,4,2,1,1  paper-occurrences=1  filtered-occurrences=1
+[71] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'4}, {x4,x'5}, {x5,x'3}}--> q3  key=5:0,1,2,3,4,0,0,4,2,3,1  paper-occurrences=1  filtered-occurrences=1
+[72] p1 --{{x1,x'1,x'2}, {x2,x'5,top}, {x3}, {x4,x'4}, {x5,x'3}}--> q3  key=5:0,1,2,3,4,0,0,4,3,1,1  paper-occurrences=1  filtered-occurrences=1
+[73] p1 --{{x1,x'1,x'2}, {x2,top}, {x3,x'5}, {x4,x'4}, {x5,x'3}}--> q3  key=5:0,1,2,3,4,0,0,4,3,2,1  paper-occurrences=1  filtered-occurrences=1
+[74] p2 --{{x1,x'3}, {x2,x'4}, {x3,x'5}, {x4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,1,2,5  paper-occurrences=73  filtered-occurrences=34
+[75] p2 --{{x1,x'3}, {x2,x'4}, {x3}, {x4,x'5}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,1,3,5  paper-occurrences=73  filtered-occurrences=34
+[76] p2 --{{x1,x'3}, {x2,x'4}, {x3}, {x4}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,1,4,5  paper-occurrences=73  filtered-occurrences=34
+[77] p2 --{{x1,x'3}, {x2,x'4}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,0,1,6,5  paper-occurrences=157  filtered-occurrences=86
+[78] p2 --{{x1,x'3}, {x2,x'5}, {x3,x'4}, {x4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,2,1,5  paper-occurrences=73  filtered-occurrences=34
+[79] p2 --{{x1,x'3}, {x2}, {x3,x'4}, {x4,x'5}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,2,3,5  paper-occurrences=73  filtered-occurrences=34
+[80] p2 --{{x1,x'3}, {x2}, {x3,x'4}, {x4}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,2,4,5  paper-occurrences=73  filtered-occurrences=34
+[81] p2 --{{x1,x'3}, {x2}, {x3,x'4}, {x4}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,0,2,6,5  paper-occurrences=157  filtered-occurrences=86
+[82] p2 --{{x1,x'3}, {x2,x'5}, {x3}, {x4,x'4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,3,1,5  paper-occurrences=73  filtered-occurrences=34
+[83] p2 --{{x1,x'3}, {x2}, {x3,x'5}, {x4,x'4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,3,2,5  paper-occurrences=73  filtered-occurrences=34
+[84] p2 --{{x1,x'3}, {x2}, {x3}, {x4,x'4}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,3,4,5  paper-occurrences=73  filtered-occurrences=34
+[85] p2 --{{x1,x'3}, {x2}, {x3}, {x4,x'4}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,0,3,6,5  paper-occurrences=157  filtered-occurrences=86
+[86] p2 --{{x1,x'3}, {x2,x'5}, {x3}, {x4}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,4,1,5  paper-occurrences=73  filtered-occurrences=34
+[87] p2 --{{x1,x'3}, {x2}, {x3,x'5}, {x4}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,4,2,5  paper-occurrences=73  filtered-occurrences=34
+[88] p2 --{{x1,x'3}, {x2}, {x3}, {x4,x'5}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,0,4,3,5  paper-occurrences=73  filtered-occurrences=34
+[89] p2 --{{x1,x'3}, {x2}, {x3}, {x4}, {x5,x'4}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,0,4,6,5  paper-occurrences=157  filtered-occurrences=86
+[90] p2 --{{x1,x'3}, {x2,x'5}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,0,6,1,5  paper-occurrences=157  filtered-occurrences=86
+[91] p2 --{{x1,x'3}, {x2}, {x3,x'5}, {x4}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,0,6,2,5  paper-occurrences=157  filtered-occurrences=86
+[92] p2 --{{x1,x'3}, {x2}, {x3}, {x4,x'5}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,0,6,3,5  paper-occurrences=157  filtered-occurrences=86
+[93] p2 --{{x1,x'3}, {x2}, {x3}, {x4}, {x5,x'5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,0,6,4,5  paper-occurrences=157  filtered-occurrences=86
+[94] p2 --{{x1,x'3}, {x2}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,0,6,7,5  paper-occurrences=301  filtered-occurrences=186
+[95] p2 --{{x1,x'4}, {x2,x'3}, {x3,x'5}, {x4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,0,2,5  paper-occurrences=73  filtered-occurrences=34
+[96] p2 --{{x1,x'4}, {x2,x'3}, {x3}, {x4,x'5}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,0,3,5  paper-occurrences=73  filtered-occurrences=34
+[97] p2 --{{x1,x'4}, {x2,x'3}, {x3}, {x4}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,0,4,5  paper-occurrences=73  filtered-occurrences=34
+[98] p2 --{{x1,x'4}, {x2,x'3}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,1,0,6,5  paper-occurrences=157  filtered-occurrences=86
+[99] p2 --{{x1,x'5}, {x2,x'3}, {x3,x'4}, {x4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,2,0,5  paper-occurrences=73  filtered-occurrences=34
+[100] p2 --{{x1}, {x2,x'3}, {x3,x'4}, {x4,x'5}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,2,3,5  paper-occurrences=73  filtered-occurrences=34
+[101] p2 --{{x1}, {x2,x'3}, {x3,x'4}, {x4}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,2,4,5  paper-occurrences=73  filtered-occurrences=34
+[102] p2 --{{x1}, {x2,x'3}, {x3,x'4}, {x4}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,1,2,6,5  paper-occurrences=157  filtered-occurrences=86
+[103] p2 --{{x1,x'5}, {x2,x'3}, {x3}, {x4,x'4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,3,0,5  paper-occurrences=73  filtered-occurrences=34
+[104] p2 --{{x1}, {x2,x'3}, {x3,x'5}, {x4,x'4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,3,2,5  paper-occurrences=73  filtered-occurrences=34
+[105] p2 --{{x1}, {x2,x'3}, {x3}, {x4,x'4}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,3,4,5  paper-occurrences=73  filtered-occurrences=34
+[106] p2 --{{x1}, {x2,x'3}, {x3}, {x4,x'4}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,1,3,6,5  paper-occurrences=157  filtered-occurrences=86
+[107] p2 --{{x1,x'5}, {x2,x'3}, {x3}, {x4}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,4,0,5  paper-occurrences=73  filtered-occurrences=34
+[108] p2 --{{x1}, {x2,x'3}, {x3,x'5}, {x4}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,4,2,5  paper-occurrences=73  filtered-occurrences=34
+[109] p2 --{{x1}, {x2,x'3}, {x3}, {x4,x'5}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,1,4,3,5  paper-occurrences=73  filtered-occurrences=34
+[110] p2 --{{x1}, {x2,x'3}, {x3}, {x4}, {x5,x'4}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,1,4,6,5  paper-occurrences=157  filtered-occurrences=86
+[111] p2 --{{x1,x'5}, {x2,x'3}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,1,6,0,5  paper-occurrences=157  filtered-occurrences=86
+[112] p2 --{{x1}, {x2,x'3}, {x3,x'5}, {x4}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,1,6,2,5  paper-occurrences=157  filtered-occurrences=86
+[113] p2 --{{x1}, {x2,x'3}, {x3}, {x4,x'5}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,1,6,3,5  paper-occurrences=157  filtered-occurrences=86
+[114] p2 --{{x1}, {x2,x'3}, {x3}, {x4}, {x5,x'5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,1,6,4,5  paper-occurrences=157  filtered-occurrences=86
+[115] p2 --{{x1}, {x2,x'3}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,1,6,7,5  paper-occurrences=301  filtered-occurrences=186
+[116] p2 --{{x1,x'4}, {x2,x'5}, {x3,x'3}, {x4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,0,1,5  paper-occurrences=73  filtered-occurrences=34
+[117] p2 --{{x1,x'4}, {x2}, {x3,x'3}, {x4,x'5}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,0,3,5  paper-occurrences=73  filtered-occurrences=34
+[118] p2 --{{x1,x'4}, {x2}, {x3,x'3}, {x4}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,0,4,5  paper-occurrences=73  filtered-occurrences=34
+[119] p2 --{{x1,x'4}, {x2}, {x3,x'3}, {x4}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,2,0,6,5  paper-occurrences=157  filtered-occurrences=86
+[120] p2 --{{x1,x'5}, {x2,x'4}, {x3,x'3}, {x4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,1,0,5  paper-occurrences=73  filtered-occurrences=34
+[121] p2 --{{x1}, {x2,x'4}, {x3,x'3}, {x4,x'5}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,1,3,5  paper-occurrences=73  filtered-occurrences=34
+[122] p2 --{{x1}, {x2,x'4}, {x3,x'3}, {x4}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,1,4,5  paper-occurrences=73  filtered-occurrences=34
+[123] p2 --{{x1}, {x2,x'4}, {x3,x'3}, {x4}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,2,1,6,5  paper-occurrences=157  filtered-occurrences=86
+[124] p2 --{{x1,x'5}, {x2}, {x3,x'3}, {x4,x'4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,3,0,5  paper-occurrences=73  filtered-occurrences=34
+[125] p2 --{{x1}, {x2,x'5}, {x3,x'3}, {x4,x'4}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,3,1,5  paper-occurrences=73  filtered-occurrences=34
+[126] p2 --{{x1}, {x2}, {x3,x'3}, {x4,x'4}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,3,4,5  paper-occurrences=73  filtered-occurrences=34
+[127] p2 --{{x1}, {x2}, {x3,x'3}, {x4,x'4}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,2,3,6,5  paper-occurrences=157  filtered-occurrences=86
+[128] p2 --{{x1,x'5}, {x2}, {x3,x'3}, {x4}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,4,0,5  paper-occurrences=73  filtered-occurrences=34
+[129] p2 --{{x1}, {x2,x'5}, {x3,x'3}, {x4}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,4,1,5  paper-occurrences=73  filtered-occurrences=34
+[130] p2 --{{x1}, {x2}, {x3,x'3}, {x4,x'5}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,2,4,3,5  paper-occurrences=73  filtered-occurrences=34
+[131] p2 --{{x1}, {x2}, {x3,x'3}, {x4}, {x5,x'4}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,2,4,6,5  paper-occurrences=157  filtered-occurrences=86
+[132] p2 --{{x1,x'5}, {x2}, {x3,x'3}, {x4}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,2,6,0,5  paper-occurrences=157  filtered-occurrences=86
+[133] p2 --{{x1}, {x2,x'5}, {x3,x'3}, {x4}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,2,6,1,5  paper-occurrences=157  filtered-occurrences=86
+[134] p2 --{{x1}, {x2}, {x3,x'3}, {x4,x'5}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,2,6,3,5  paper-occurrences=157  filtered-occurrences=86
+[135] p2 --{{x1}, {x2}, {x3,x'3}, {x4}, {x5,x'5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,2,6,4,5  paper-occurrences=157  filtered-occurrences=86
+[136] p2 --{{x1}, {x2}, {x3,x'3}, {x4}, {x5}, {x'1,x'2,top}, {x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,2,6,7,5  paper-occurrences=301  filtered-occurrences=186
+[137] p2 --{{x1,x'4}, {x2,x'5}, {x3}, {x4,x'3}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,0,1,5  paper-occurrences=73  filtered-occurrences=34
+[138] p2 --{{x1,x'4}, {x2}, {x3,x'5}, {x4,x'3}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,0,2,5  paper-occurrences=73  filtered-occurrences=34
+[139] p2 --{{x1,x'4}, {x2}, {x3}, {x4,x'3}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,0,4,5  paper-occurrences=73  filtered-occurrences=34
+[140] p2 --{{x1,x'4}, {x2}, {x3}, {x4,x'3}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,3,0,6,5  paper-occurrences=157  filtered-occurrences=86
+[141] p2 --{{x1,x'5}, {x2,x'4}, {x3}, {x4,x'3}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,1,0,5  paper-occurrences=73  filtered-occurrences=34
+[142] p2 --{{x1}, {x2,x'4}, {x3,x'5}, {x4,x'3}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,1,2,5  paper-occurrences=73  filtered-occurrences=34
+[143] p2 --{{x1}, {x2,x'4}, {x3}, {x4,x'3}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,1,4,5  paper-occurrences=73  filtered-occurrences=34
+[144] p2 --{{x1}, {x2,x'4}, {x3}, {x4,x'3}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,3,1,6,5  paper-occurrences=157  filtered-occurrences=86
+[145] p2 --{{x1,x'5}, {x2}, {x3,x'4}, {x4,x'3}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,2,0,5  paper-occurrences=73  filtered-occurrences=34
+[146] p2 --{{x1}, {x2,x'5}, {x3,x'4}, {x4,x'3}, {x5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,2,1,5  paper-occurrences=73  filtered-occurrences=34
+[147] p2 --{{x1}, {x2}, {x3,x'4}, {x4,x'3}, {x5,x'5}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,2,4,5  paper-occurrences=73  filtered-occurrences=34
+[148] p2 --{{x1}, {x2}, {x3,x'4}, {x4,x'3}, {x5}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,3,2,6,5  paper-occurrences=157  filtered-occurrences=86
+[149] p2 --{{x1,x'5}, {x2}, {x3}, {x4,x'3}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,4,0,5  paper-occurrences=73  filtered-occurrences=34
+[150] p2 --{{x1}, {x2,x'5}, {x3}, {x4,x'3}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,4,1,5  paper-occurrences=73  filtered-occurrences=34
+[151] p2 --{{x1}, {x2}, {x3,x'5}, {x4,x'3}, {x5,x'4}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,3,4,2,5  paper-occurrences=73  filtered-occurrences=34
+[152] p2 --{{x1}, {x2}, {x3}, {x4,x'3}, {x5,x'4}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,3,4,6,5  paper-occurrences=157  filtered-occurrences=86
+[153] p2 --{{x1,x'5}, {x2}, {x3}, {x4,x'3}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,3,6,0,5  paper-occurrences=157  filtered-occurrences=86
+[154] p2 --{{x1}, {x2,x'5}, {x3}, {x4,x'3}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,3,6,1,5  paper-occurrences=157  filtered-occurrences=86
+[155] p2 --{{x1}, {x2}, {x3,x'5}, {x4,x'3}, {x5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,3,6,2,5  paper-occurrences=157  filtered-occurrences=86
+[156] p2 --{{x1}, {x2}, {x3}, {x4,x'3}, {x5,x'5}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,3,6,4,5  paper-occurrences=157  filtered-occurrences=86
+[157] p2 --{{x1}, {x2}, {x3}, {x4,x'3}, {x5}, {x'1,x'2,top}, {x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,3,6,7,5  paper-occurrences=301  filtered-occurrences=186
+[158] p2 --{{x1,x'4}, {x2,x'5}, {x3}, {x4}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,0,1,5  paper-occurrences=73  filtered-occurrences=34
+[159] p2 --{{x1,x'4}, {x2}, {x3,x'5}, {x4}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,0,2,5  paper-occurrences=73  filtered-occurrences=34
+[160] p2 --{{x1,x'4}, {x2}, {x3}, {x4,x'5}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,0,3,5  paper-occurrences=73  filtered-occurrences=34
+[161] p2 --{{x1,x'4}, {x2}, {x3}, {x4}, {x5,x'3}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,4,0,6,5  paper-occurrences=157  filtered-occurrences=86
+[162] p2 --{{x1,x'5}, {x2,x'4}, {x3}, {x4}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,1,0,5  paper-occurrences=73  filtered-occurrences=34
+[163] p2 --{{x1}, {x2,x'4}, {x3,x'5}, {x4}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,1,2,5  paper-occurrences=73  filtered-occurrences=34
+[164] p2 --{{x1}, {x2,x'4}, {x3}, {x4,x'5}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,1,3,5  paper-occurrences=73  filtered-occurrences=34
+[165] p2 --{{x1}, {x2,x'4}, {x3}, {x4}, {x5,x'3}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,4,1,6,5  paper-occurrences=157  filtered-occurrences=86
+[166] p2 --{{x1,x'5}, {x2}, {x3,x'4}, {x4}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,2,0,5  paper-occurrences=73  filtered-occurrences=34
+[167] p2 --{{x1}, {x2,x'5}, {x3,x'4}, {x4}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,2,1,5  paper-occurrences=73  filtered-occurrences=34
+[168] p2 --{{x1}, {x2}, {x3,x'4}, {x4,x'5}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,2,3,5  paper-occurrences=73  filtered-occurrences=34
+[169] p2 --{{x1}, {x2}, {x3,x'4}, {x4}, {x5,x'3}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,4,2,6,5  paper-occurrences=157  filtered-occurrences=86
+[170] p2 --{{x1,x'5}, {x2}, {x3}, {x4,x'4}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,3,0,5  paper-occurrences=73  filtered-occurrences=34
+[171] p2 --{{x1}, {x2,x'5}, {x3}, {x4,x'4}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,3,1,5  paper-occurrences=73  filtered-occurrences=34
+[172] p2 --{{x1}, {x2}, {x3,x'5}, {x4,x'4}, {x5,x'3}, {x'1,x'2,top}}--> q3  key=5:0,1,2,3,4,5,5,4,3,2,5  paper-occurrences=73  filtered-occurrences=34
+[173] p2 --{{x1}, {x2}, {x3}, {x4,x'4}, {x5,x'3}, {x'1,x'2,top}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,4,3,6,5  paper-occurrences=157  filtered-occurrences=86
+[174] p2 --{{x1,x'5}, {x2}, {x3}, {x4}, {x5,x'3}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,4,6,0,5  paper-occurrences=157  filtered-occurrences=86
+[175] p2 --{{x1}, {x2,x'5}, {x3}, {x4}, {x5,x'3}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,4,6,1,5  paper-occurrences=157  filtered-occurrences=86
+[176] p2 --{{x1}, {x2}, {x3,x'5}, {x4}, {x5,x'3}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,4,6,2,5  paper-occurrences=157  filtered-occurrences=86
+[177] p2 --{{x1}, {x2}, {x3}, {x4,x'5}, {x5,x'3}, {x'1,x'2,top}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,4,6,3,5  paper-occurrences=157  filtered-occurrences=86
+[178] p2 --{{x1}, {x2}, {x3}, {x4}, {x5,x'3}, {x'1,x'2,top}, {x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,4,6,7,5  paper-occurrences=301  filtered-occurrences=186
+[179] p2 --{{x1,x'4}, {x2,x'5}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,0,1,5  paper-occurrences=157  filtered-occurrences=86
+[180] p2 --{{x1,x'4}, {x2}, {x3,x'5}, {x4}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,0,2,5  paper-occurrences=157  filtered-occurrences=86
+[181] p2 --{{x1,x'4}, {x2}, {x3}, {x4,x'5}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,0,3,5  paper-occurrences=157  filtered-occurrences=86
+[182] p2 --{{x1,x'4}, {x2}, {x3}, {x4}, {x5,x'5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,0,4,5  paper-occurrences=157  filtered-occurrences=86
+[183] p2 --{{x1,x'4}, {x2}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,6,0,7,5  paper-occurrences=301  filtered-occurrences=186
+[184] p2 --{{x1,x'5}, {x2,x'4}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,1,0,5  paper-occurrences=157  filtered-occurrences=86
+[185] p2 --{{x1}, {x2,x'4}, {x3,x'5}, {x4}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,1,2,5  paper-occurrences=157  filtered-occurrences=86
+[186] p2 --{{x1}, {x2,x'4}, {x3}, {x4,x'5}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,1,3,5  paper-occurrences=157  filtered-occurrences=86
+[187] p2 --{{x1}, {x2,x'4}, {x3}, {x4}, {x5,x'5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,1,4,5  paper-occurrences=157  filtered-occurrences=86
+[188] p2 --{{x1}, {x2,x'4}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,6,1,7,5  paper-occurrences=301  filtered-occurrences=186
+[189] p2 --{{x1,x'5}, {x2}, {x3,x'4}, {x4}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,2,0,5  paper-occurrences=157  filtered-occurrences=86
+[190] p2 --{{x1}, {x2,x'5}, {x3,x'4}, {x4}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,2,1,5  paper-occurrences=157  filtered-occurrences=86
+[191] p2 --{{x1}, {x2}, {x3,x'4}, {x4,x'5}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,2,3,5  paper-occurrences=157  filtered-occurrences=86
+[192] p2 --{{x1}, {x2}, {x3,x'4}, {x4}, {x5,x'5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,2,4,5  paper-occurrences=157  filtered-occurrences=86
+[193] p2 --{{x1}, {x2}, {x3,x'4}, {x4}, {x5}, {x'1,x'2,top}, {x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,6,2,7,5  paper-occurrences=301  filtered-occurrences=186
+[194] p2 --{{x1,x'5}, {x2}, {x3}, {x4,x'4}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,3,0,5  paper-occurrences=157  filtered-occurrences=86
+[195] p2 --{{x1}, {x2,x'5}, {x3}, {x4,x'4}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,3,1,5  paper-occurrences=157  filtered-occurrences=86
+[196] p2 --{{x1}, {x2}, {x3,x'5}, {x4,x'4}, {x5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,3,2,5  paper-occurrences=157  filtered-occurrences=86
+[197] p2 --{{x1}, {x2}, {x3}, {x4,x'4}, {x5,x'5}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,3,4,5  paper-occurrences=157  filtered-occurrences=86
+[198] p2 --{{x1}, {x2}, {x3}, {x4,x'4}, {x5}, {x'1,x'2,top}, {x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,6,3,7,5  paper-occurrences=301  filtered-occurrences=186
+[199] p2 --{{x1,x'5}, {x2}, {x3}, {x4}, {x5,x'4}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,4,0,5  paper-occurrences=157  filtered-occurrences=86
+[200] p2 --{{x1}, {x2,x'5}, {x3}, {x4}, {x5,x'4}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,4,1,5  paper-occurrences=157  filtered-occurrences=86
+[201] p2 --{{x1}, {x2}, {x3,x'5}, {x4}, {x5,x'4}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,4,2,5  paper-occurrences=157  filtered-occurrences=86
+[202] p2 --{{x1}, {x2}, {x3}, {x4,x'5}, {x5,x'4}, {x'1,x'2,top}, {x'3}}--> q3  key=5:0,1,2,3,4,5,5,6,4,3,5  paper-occurrences=157  filtered-occurrences=86
+[203] p2 --{{x1}, {x2}, {x3}, {x4}, {x5,x'4}, {x'1,x'2,top}, {x'3}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,6,4,7,5  paper-occurrences=301  filtered-occurrences=186
+[204] p2 --{{x1,x'5}, {x2}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,6,7,0,5  paper-occurrences=301  filtered-occurrences=186
+[205] p2 --{{x1}, {x2,x'5}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,6,7,1,5  paper-occurrences=301  filtered-occurrences=186
+[206] p2 --{{x1}, {x2}, {x3,x'5}, {x4}, {x5}, {x'1,x'2,top}, {x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,6,7,2,5  paper-occurrences=301  filtered-occurrences=186
+[207] p2 --{{x1}, {x2}, {x3}, {x4,x'5}, {x5}, {x'1,x'2,top}, {x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,6,7,3,5  paper-occurrences=301  filtered-occurrences=186
+[208] p2 --{{x1}, {x2}, {x3}, {x4}, {x5,x'5}, {x'1,x'2,top}, {x'3}, {x'4}}--> q3  key=5:0,1,2,3,4,5,5,6,7,4,5  paper-occurrences=301  filtered-occurrences=186
+[209] p2 --{{x1}, {x2}, {x3}, {x4}, {x5}, {x'1,x'2,top}, {x'3}, {x'4}, {x'5}}--> q3  key=5:0,1,2,3,4,5,5,6,7,8,5  paper-occurrences=529  filtered-occurrences=358

@@ -1,10 +1,10 @@
-Start testing: Sep 22 12:28 JST
+Start testing: Nov 04 13:24 JST
 ----------------------------------------------------------
-1/12 Testing: paper_compositions
-1/12 Test: paper_compositions
+1/13 Testing: paper_compositions
+1/13 Test: paper_compositions
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "paper_compositions"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"paper_compositions" start time: Sep 22 12:28 JST
+"paper_compositions" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
 
@@ -15,6 +15,7 @@ Output:
     [1] {{x1,x'1,top}, {x2,x'2}}
     [2] {{x1,x'1}, {x2,x'2,top}}
     [3] {{x1,x'1}, {x2,x'2}, {top}}
+  Encoded Phi results: /home/licht1732/register_pushdown_system/build-wsl/test-output/paper_compositions/middle/result.ra.txt
 
 [IEICE Example 3.1: right compositions]
   Common right operand phi2: {{x1}, {x2}, {x'1,x'2,top}}
@@ -24,16 +25,22 @@ Output:
     [1] {{x1}, {x2}, {x'1,x'2,top}}
   composeRight(phi4, phi3) (0):
     (empty)
+  Encoded Phi results: /home/licht1732/register_pushdown_system/build-wsl/test-output/paper_compositions/right_4_2/result.ra.txt
+  Encoded Phi results: /home/licht1732/register_pushdown_system/build-wsl/test-output/paper_compositions/right_4_3/result.ra.txt
   Source phi5: {{x1,x'1,top}, {x2,x'2}}
   composeRight(phi5, phi2) (1):
     [1] {{x1}, {x2}, {x'1,x'2,top}}
   composeRight(phi5, phi3) (0):
     (empty)
+  Encoded Phi results: /home/licht1732/register_pushdown_system/build-wsl/test-output/paper_compositions/right_5_2/result.ra.txt
+  Encoded Phi results: /home/licht1732/register_pushdown_system/build-wsl/test-output/paper_compositions/right_5_3/result.ra.txt
   Source phi6: {{x1,x'1}, {x2,x'2,top}}
   composeRight(phi6, phi2) (1):
     [1] {{x1}, {x2}, {x'1,x'2,top}}
   composeRight(phi6, phi3) (0):
     (empty)
+  Encoded Phi results: /home/licht1732/register_pushdown_system/build-wsl/test-output/paper_compositions/right_6_2/result.ra.txt
+  Encoded Phi results: /home/licht1732/register_pushdown_system/build-wsl/test-output/paper_compositions/right_6_3/result.ra.txt
   inverse(inverse(phi0)) == phi0: true
 
 [Thesis Chapter 5: Comp example]
@@ -42,23 +49,30 @@ Output:
   Comp results (2):
     [1] {{x1,x'3}, {x2,x'2}, {x3,x'1,top}}
     [2] {{x1,x'3}, {x2,x'2}, {x3,top}, {x'1}}
+  Encoded Phi results: /home/licht1732/register_pushdown_system/build-wsl/test-output/paper_compositions/thesis/result.ra.txt
 [PASS] paper_compositions
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"paper_compositions" end time: Sep 22 12:28 JST
+"paper_compositions" end time: Nov 04 13:24 JST
 "paper_compositions" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-2/12 Testing: pre_pop
-2/12 Test: pre_pop
+2/13 Testing: pre_pop
+2/13 Test: pre_pop
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "pre_pop"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"pre_pop" start time: Sep 22 12:28 JST
+"pre_pop" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
+
+[Encoded input: pre_pop]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/pre_pop/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/pre_pop/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/pre_pop/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/pre_pop/added.ra.txt
 
 [pre* minimal pop (rule: p -> q, stack action: epsilon)]
   Input transitions (1):
@@ -72,17 +86,23 @@ All RPDS reproduction tests passed.
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"pre_pop" end time: Sep 22 12:28 JST
+"pre_pop" end time: Nov 04 13:24 JST
 "pre_pop" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-3/12 Testing: pre_replace_push
-3/12 Test: pre_replace_push
+3/13 Testing: pre_replace_push
+3/13 Test: pre_replace_push
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "pre_replace_push"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"pre_replace_push" start time: Sep 22 12:28 JST
+"pre_replace_push" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
+
+[Encoded input: pre_replace]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/pre_replace/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/pre_replace/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/pre_replace/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/pre_replace/added.ra.txt
 
 [pre* minimal replace (rule: p -> q, stack action: x1)]
   Input transitions (1):
@@ -90,6 +110,12 @@ Output:
   Added transitions (1):
     p --{{x1,x'1}, {top}}--> final
   Final transition count: 2
+
+[Encoded input: pre_push]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/pre_push/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/pre_push/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/pre_push/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/pre_push/added.ra.txt
 
 [pre* minimal push (rule: p -> q, stack action: x1 x1)]
   Input transitions (2):
@@ -101,20 +127,26 @@ Output:
 [PASS] pre_replace_push
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"pre_replace_push" end time: Sep 22 12:28 JST
+"pre_replace_push" end time: Nov 04 13:24 JST
 "pre_replace_push" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-4/12 Testing: post_replace_pop
-4/12 Test: post_replace_pop
+4/13 Testing: post_replace_pop
+4/13 Test: post_replace_pop
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "post_replace_pop"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"post_replace_pop" start time: Sep 22 12:28 JST
+"post_replace_pop" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
+
+[Encoded input: post_replace]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/post_replace/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/post_replace/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/post_replace/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/post_replace/added.ra.txt
 
 [post* minimal replace (rule: p -> q, stack action: x1)]
   Input transitions (1):
@@ -129,6 +161,12 @@ Output:
     Added exact conditions (0):
       (none)
     Final exact-condition count: 0
+
+[Encoded input: post_pop]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/post_pop/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/post_pop/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/post_pop/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/post_pop/added.ra.txt
 
 [post* minimal pop (rule: p -> q, stack action: epsilon)]
   Input transitions (1):
@@ -146,20 +184,26 @@ Output:
 [PASS] post_replace_pop
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"post_replace_pop" end time: Sep 22 12:28 JST
+"post_replace_pop" end time: Nov 04 13:24 JST
 "post_replace_pop" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-5/12 Testing: post_paper_example
-5/12 Test: post_paper_example
+5/13 Testing: post_paper_example
+5/13 Test: post_paper_example
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "post_paper_example"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"post_paper_example" start time: Sep 22 12:28 JST
+"post_paper_example" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
+
+[Encoded input: post_paper_example]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/post_paper_example/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/post_paper_example/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/post_paper_example/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/post_paper_example/added.ra.txt
 
 [IEICE Example 4.1 post*]
   Input transitions (3):
@@ -185,20 +229,21 @@ Output:
 [PASS] post_paper_example
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"post_paper_example" end time: Sep 22 12:28 JST
+"post_paper_example" end time: Nov 04 13:24 JST
 "post_paper_example" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-6/12 Testing: k3_partition_enumeration
-6/12 Test: k3_partition_enumeration
+6/13 Testing: k3_partition_enumeration
+6/13 Test: k3_partition_enumeration
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_partition_enumeration"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"k3_partition_enumeration" start time: Sep 22 12:28 JST
+"k3_partition_enumeration" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
+  Encoded Phi results: /home/licht1732/register_pushdown_system/build-wsl/test-output/k3_partition_enumeration/result.ra.txt
 
 [k=3 Phi partition enumeration]
   Register count k       : 3
@@ -211,20 +256,26 @@ Output:
 [PASS] k3_partition_enumeration
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.01 sec
+Test time =   1.84 sec
 ----------------------------------------------------------
 Test Passed.
-"k3_partition_enumeration" end time: Sep 22 12:28 JST
-"k3_partition_enumeration" time elapsed: 00:00:00
+"k3_partition_enumeration" end time: Nov 04 13:24 JST
+"k3_partition_enumeration" time elapsed: 00:00:01
 ----------------------------------------------------------
 
-7/12 Testing: thesis_experiment1
-7/12 Test: thesis_experiment1
+7/13 Testing: thesis_experiment1
+7/13 Test: thesis_experiment1
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "thesis_experiment1"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"thesis_experiment1" start time: Sep 22 12:28 JST
+"thesis_experiment1" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
+
+[Encoded input: thesis_experiment1]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/thesis_experiment1/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/thesis_experiment1/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/thesis_experiment1/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/thesis_experiment1/added.ra.txt
 
 [Thesis Experiment 1 validation mode]
   Default strict mode rejected input: yes
@@ -260,20 +311,24 @@ Output:
 [PASS] thesis_experiment1
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"thesis_experiment1" end time: Sep 22 12:28 JST
+"thesis_experiment1" end time: Nov 04 13:24 JST
 "thesis_experiment1" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-8/12 Testing: thesis_experiment2
-8/12 Test: thesis_experiment2
+8/13 Testing: thesis_experiment2
+8/13 Test: thesis_experiment2
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "thesis_experiment2"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"thesis_experiment2" start time: Sep 22 12:28 JST
+"thesis_experiment2" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
+
+[Encoded input: thesis_experiment2]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/thesis_experiment2/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/thesis_experiment2/ra.txt
 
 [Thesis Experiment 2 composition candidates]
   Comp(phi3, phi4)       : 73
@@ -282,6 +337,8 @@ Output:
   Paper Phi_new2 count   : 18844
   Filtered occurrences 1 : 358
   Filtered occurrences 2 : 10348
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/thesis_experiment2/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/thesis_experiment2/added.ra.txt
 
 [Thesis Experiment 2 (k=5 pre*)]
   Input transitions : 2
@@ -311,25 +368,31 @@ Output:
 [PASS] thesis_experiment2
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   1.69 sec
+Test time =   3.30 sec
 ----------------------------------------------------------
 Test Passed.
-"thesis_experiment2" end time: Sep 22 12:29 JST
-"thesis_experiment2" time elapsed: 00:00:01
+"thesis_experiment2" end time: Nov 04 13:24 JST
+"thesis_experiment2" time elapsed: 00:00:03
 ----------------------------------------------------------
 
-9/12 Testing: k3_multi_round_replace
-9/12 Test: k3_multi_round_replace
+9/13 Testing: k3_multi_round_replace
+9/13 Test: k3_multi_round_replace
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_multi_round_replace"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"k3_multi_round_replace" start time: Sep 22 12:29 JST
+"k3_multi_round_replace" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
+
+[Encoded input: k3_multi_round_replace]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/k3_multi_round_replace/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/k3_multi_round_replace/ra.txt
 
 [New k=3 fixture: Phi self-composition]
   Stable Phi: {{x1,x'1,top}, {x2,x'2}, {x3,x'3}}
   Comp(stable Phi, stable Phi) (1):
     [1] {{x1,x'1,top}, {x2,x'2}, {x3,x'3}}
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/k3_multi_round_replace/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/k3_multi_round_replace/added.ra.txt
 
 [New k=3 multi-round replace case]
   Input transitions (1):
@@ -341,22 +404,22 @@ Output:
   Saturation dependency:
     Round 1: C -> final lets rule B -> C add B -> final.
     Round 2: new B -> final lets rule A -> B add A -> final.
-    Round 3: no new transition, so saturation stops.
+    The worklist is empty, so saturation stops.
 [PASS] k3_multi_round_replace
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"k3_multi_round_replace" end time: Sep 22 12:29 JST
+"k3_multi_round_replace" end time: Nov 04 13:24 JST
 "k3_multi_round_replace" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-10/12 Testing: k3_chain_before_fix
-10/12 Test: k3_chain_before_fix
+10/13 Testing: k3_chain_before_fix
+10/13 Test: k3_chain_before_fix
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_chain_before_fix"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"k3_chain_before_fix" start time: Sep 22 12:29 JST
+"k3_chain_before_fix" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
 
@@ -364,12 +427,24 @@ Output:
   Original phi2 rejected: yes
   Validation message: Phi contains a symbol more than once
 
+[Encoded input: k3_chain_before_fix]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/k3_chain_before_fix/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/k3_chain_before_fix/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/k3_chain_before_fix/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/k3_chain_before_fix/added.ra.txt
+
 [Proposed k=3 chain before fix: only phi2 made well-formed]
   Input transitions (1):
     p3 --{{x1,x'1}, {x2,x'2}, {x3,x'3}, {top}}--> q3
   Added transitions (1):
     p1 --{{x1,x'1}, {x2,x'2}, {x3,x'3}, {top}}--> p2
   Final transition count: 2
+
+[Encoded input: k3_chain_partial_fix]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/k3_chain_partial_fix/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/k3_chain_partial_fix/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/k3_chain_partial_fix/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/k3_chain_partial_fix/added.ra.txt
 
 [Proposed k=3 chain before fix: phi1 fixed but phi3 still has x2 != y]
   Input transitions (1):
@@ -381,20 +456,26 @@ Output:
 [PASS] k3_chain_before_fix
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"k3_chain_before_fix" end time: Sep 22 12:29 JST
+"k3_chain_before_fix" end time: Nov 04 13:24 JST
 "k3_chain_before_fix" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-11/12 Testing: k3_chain_after_fix
-11/12 Test: k3_chain_after_fix
+11/13 Testing: k3_chain_after_fix
+11/13 Test: k3_chain_after_fix
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "k3_chain_after_fix"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"k3_chain_after_fix" start time: Sep 22 12:29 JST
+"k3_chain_after_fix" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
+
+[Encoded input: k3_chain_after_fix]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/k3_chain_after_fix/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/k3_chain_after_fix/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/k3_chain_after_fix/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/k3_chain_after_fix/added.ra.txt
 
 [Proposed k=3 chain after fix]
   Input transitions (1):
@@ -408,20 +489,26 @@ Output:
 [PASS] k3_chain_after_fix
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"k3_chain_after_fix" end time: Sep 22 12:29 JST
+"k3_chain_after_fix" end time: Nov 04 13:24 JST
 "k3_chain_after_fix" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-12/12 Testing: differential_saturation
-12/12 Test: differential_saturation
+12/13 Testing: differential_saturation
+12/13 Test: differential_saturation
 Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "differential_saturation"
 Directory: /home/licht1732/register_pushdown_system/build-wsl
-"differential_saturation" start time: Sep 22 12:29 JST
+"differential_saturation" start time: Nov 04 13:24 JST
 Output:
 ----------------------------------------------------------
+
+[Encoded input: delta_pre_late_first]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/delta_pre_late_first/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/delta_pre_late_first/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/delta_pre_late_first/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/delta_pre_late_first/added.ra.txt
 
 [Differential pre*: first push edge is added later]
   Input transitions (2):
@@ -440,6 +527,12 @@ Output:
     h=0: rule[1] replace, premises=delta[0], +delta=1, +Acc=0
     h=1: rule[0] push, premises=delta[2],delta[1], +delta=1, +Acc=0
 
+[Encoded input: delta_pre_late_second]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/delta_pre_late_second/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/delta_pre_late_second/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/delta_pre_late_second/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/delta_pre_late_second/added.ra.txt
+
 [Differential pre*: second push edge is added later]
   Input transitions (2):
     q --{{x1,x'1,top}}--> middle
@@ -457,6 +550,12 @@ Output:
     h=0: rule[1] replace, premises=delta[1], +delta=1, +Acc=0
     h=1: rule[0] push, premises=delta[0],delta[2], +delta=1, +Acc=0
 
+[Encoded input: delta_post_late_second]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/delta_post_late_second/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/delta_post_late_second/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/delta_post_late_second/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/delta_post_late_second/added.ra.txt
+
 [Differential post*: pop second edge is added later]
   Input transitions (1):
     source --{{x1,x'1,top}}--> final
@@ -473,6 +572,12 @@ Output:
     Maximum pending items   : 2
     h=0: rule[0] push, premises=delta[0], +delta=1, +Acc=0
     h=1: rule[1] pop, premises=delta[1], +delta=1, +Acc=0
+
+[Encoded input: delta_post_late_first]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/delta_post_late_first/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/delta_post_late_first/ra.txt
+  Encoded result: /home/licht1732/register_pushdown_system/build-wsl/test-output/delta_post_late_first/result.ra.txt
+  Encoded additions: /home/licht1732/register_pushdown_system/build-wsl/test-output/delta_post_late_first/added.ra.txt
 
 [Differential post*: pop first edge is added later]
   Input transitions (1):
@@ -498,11 +603,34 @@ Output:
 [PASS] differential_saturation
 All RPDS reproduction tests passed.
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"differential_saturation" end time: Sep 22 12:29 JST
+"differential_saturation" end time: Nov 04 13:24 JST
 "differential_saturation" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Sep 22 12:29 JST
+13/13 Testing: thesis_encoding_io
+13/13 Test: thesis_encoding_io
+Command: "/home/licht1732/register_pushdown_system/build-wsl/rpds_tests" "thesis_encoding_io"
+Directory: /home/licht1732/register_pushdown_system/build-wsl
+"thesis_encoding_io" start time: Nov 04 13:24 JST
+Output:
+----------------------------------------------------------
+
+[Encoded input: pre_pop]
+  RPDS: /home/licht1732/register_pushdown_system/testdata/pre_pop/rpds.txt
+  RA  : /home/licht1732/register_pushdown_system/testdata/pre_pop/ra.txt
+
+[Thesis encoding verified: cycles, P, Phi numbering, legacy input, round trips]
+[PASS] thesis_encoding_io
+All RPDS reproduction tests passed.
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"thesis_encoding_io" end time: Nov 04 13:24 JST
+"thesis_encoding_io" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Nov 04 13:24 JST

@@ -1,0 +1,18 @@
+# The input u->t enables the replace. All guards assert x1=x'1=top.
+number of registers:
+1
+
+Q:
+0 1 2 3 4
+
+P:
+0 1 2 3
+
+F:
+4
+
+Delta:
+3 1 4
+
+Phi:
+1 2 3 1

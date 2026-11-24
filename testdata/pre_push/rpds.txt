@@ -1,0 +1,15 @@
+# pre_push
+# States: 0=p, 1=q, 2=middle, 3=final.
+# Phi symbols: x1..xk, x'1..x'k, top. Successors and registers are one-based.
+
+number of registers:
+1
+
+P:
+0 1
+
+Delta:
+0 1 1 1 1
+
+Phi:
+1 2 1 3

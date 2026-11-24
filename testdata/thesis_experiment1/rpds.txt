@@ -1,0 +1,24 @@
+# thesis_experiment1
+# Thesis Experiment 1 (relaxed pre* input validation).
+# States: 0=p1,1=p2,2=p3,3=p4,4=p5,5=q1,6=q2,7=q3,8=q4,9=q5.
+# RPDS Phi IDs 1..4 = paper phi1..phi4; RA Phi IDs 1..5 = paper phi5..phi9.
+# Phi symbols: x1..xk, x'1..x'k, top. Successors and registers are one-based.
+
+number of registers:
+3
+
+P:
+0 1 2 3 4 5 6 8
+
+Delta:
+0 1 6 0 0
+1 2 8 3 0
+2 3 5 2 1
+3 4 0 3 0
+4 3 1 1 0
+
+Phi:
+1 2 4 5 1 6 7 3
+2 2 4 6 1 7 3 5
+3 4 5 3 1 2 7 6
+4 4 2 6 5 1 7 3

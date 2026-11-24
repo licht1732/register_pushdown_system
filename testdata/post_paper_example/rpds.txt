@@ -1,0 +1,19 @@
+# post_paper_example
+# IEICE Example 4.1. States: 0=p0, 1=p1, 2=p2, 3=q1, 4=q2.
+# RPDS Phi IDs 1,2 correspond to paper phi0,phi1.
+# RA Phi IDs 1,2,3 correspond to paper phi0,phi2,phi3.
+# Phi symbols: x1..xk, x'1..x'k, top. Successors and registers are one-based.
+
+number of registers:
+2
+
+P:
+0 1 2
+
+Delta:
+0 1 1 0 0
+1 2 2 1 2
+
+Phi:
+1 3 2 1 5 4
+2 1 4 5 2 3

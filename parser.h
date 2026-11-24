@@ -11,7 +11,9 @@ public:
     RPDS loadRPDS(const std::filesystem::path& filename) const;
     RA loadRA(const std::filesystem::path& filename) const;
 
-    // 内部では0始まりだが、保存時は論文と同じ1始まりの形式へ戻す。
+    // 卒論4.2節の形式で保存する。PhiのIDは各出力内で1..|Phi|へ再採番し、
+    // successorsとレジスタ番号は1始まり、RAの初期状態集合はP:で出力する。
+    // post*の条件付き受理がある場合のみAccept:拡張を追加する。
     void saveRPDS(const RPDS& rpds, const std::filesystem::path& filename) const;
     void saveRA(const RA& automaton, const std::filesystem::path& filename) const;
 };

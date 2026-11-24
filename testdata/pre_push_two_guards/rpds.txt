@@ -1,0 +1,12 @@
+# Local guard 1 differs from RA guard 1.
+number of registers:
+2
+
+P:
+10 40
+
+Delta:
+10 1 40 1 1
+
+Phi:
+1 2 3 4 5 1

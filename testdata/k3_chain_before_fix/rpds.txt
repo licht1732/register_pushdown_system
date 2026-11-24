@@ -1,0 +1,19 @@
+# k3_chain_before_fix
+# States: 30=p1, 31=p2, 32=p3, 33=q1, 34=q3.
+# Phi symbols: x1..xk, x'1..x'k, top. Successors and registers are one-based.
+
+number of registers:
+3
+
+P:
+30 31 32 33
+
+Delta:
+30 1 31 0 0
+31 2 33 2 0
+33 3 32 1 0
+
+Phi:
+1 4 5 6 1 2 3 7
+2 4 7 6 5 1 3 2
+3 2 5 6 7 1 3 4

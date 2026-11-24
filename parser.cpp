@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -268,7 +269,8 @@ RA Parser::loadRA(const std::filesystem::path& filename) const {
             section = Section::None;
         } else if (line == "Q:") {
             section = Section::States;
-        } else if (line == "I:") {
+        } else if (line == "P:" || line == "I:") {
+            // 卒論のRAは初期状態集合をPと書く。旧ファイルのIも読み込み可能。
             section = Section::Initial;
         } else if (line == "F:") {
             section = Section::Final;
@@ -358,22 +360,33 @@ void Parser::saveRPDS(const RPDS& rpds, const std::filesystem::path& filename) c
         throw std::runtime_error("cannot open RPDS output file: " + filename.string());
     }
     output << "number of registers:\n" << rpds.k << "\n\n";
-    output << "register index base:\n1\n\nphi index base:\n1\n\nP:\n";
+    output << "P:\n";
     writeValues(output, rpds.states);
     output << "\nDelta:\n";
+    // 卒論4.2節に合わせ、出力ファイル内のPhi IDを1..|Phi|に採番する。
+    // 内部IDや入力ファイルのIDは変えず、遷移の参照と一緒に変換する。
+    std::map<int, int> phiIds;
+    int nextPhiId = 1;
+    for (const auto& entry : rpds.phis) {
+        phiIds.emplace(entry.first, nextPhiId++);
+    }
     for (const Rule& rule : rpds.rules) {
         const int first = rule.gamma.empty() ? 0 : rule.gamma[0] + 1;
         const int second = rule.gamma.size() < 2U ? 0 : rule.gamma[1] + 1;
-        output << rule.q1 << ' ' << rule.phi << ' ' << rule.q2 << ' '
+        output << rule.q1 << ' ' << phiIds.at(rule.phi) << ' ' << rule.q2 << ' '
                << first << ' ' << second << '\n';
     }
     output << "\nPhi:\n";
     for (const auto& entry : rpds.phis) {
-        output << entry.first;
+        output << phiIds.at(entry.first);
         for (const int successor : entry.second.successors(1)) {
             output << ' ' << successor;
         }
         output << '\n';
+    }
+    output.flush();
+    if (!output) {
+        throw std::runtime_error("failed to write RPDS output file: " + filename.string());
     }
 }
 
@@ -385,17 +398,26 @@ void Parser::saveRA(const RA& automaton, const std::filesystem::path& filename) 
     if (!output) {
         throw std::runtime_error("cannot open RA output file: " + filename.string());
     }
-    output << "number of registers:\n" << automaton.k << "\n\nphi index base:\n1\n\nQ:\n";
+    output << "number of registers:\n" << automaton.k << "\n\nQ:\n";
     writeValues(output, automaton.states);
-    output << "\nI:\n";
+    output << "\nP:\n";
     writeValues(output, automaton.initialStates);
     output << "\nF:\n";
     writeValues(output, automaton.finalStates);
     output << "\nDelta:\n";
-    for (const RATransition& transition : automaton.delta) {
-        output << transition.from << ' ' << transition.phi << ' ' << transition.to << '\n';
+    std::map<int, int> phiIds;
+    int nextPhiId = 1;
+    for (const auto& entry : automaton.phis) {
+        phiIds.emplace(entry.first, nextPhiId++);
     }
-    output << "\nAccept:\n";
+    for (const RATransition& transition : automaton.delta) {
+        output << transition.from << ' ' << phiIds.at(transition.phi) << ' ' << transition.to << '\n';
+    }
+    // 卒論pre*のFだけではpost*の条件付き受理を表せないため、必要な場合のみ
+    // Accept拡張を出す。受理条件がないpre*出力にはこの節を出さない。
+    if (!automaton.acceptingConditions.empty()) {
+        output << "\nAccept:\n";
+    }
     for (const AcceptCondition& condition : automaton.acceptingConditions) {
         output << condition.state;
         for (const int successor : condition.relation.successors(1)) {
@@ -405,10 +427,14 @@ void Parser::saveRA(const RA& automaton, const std::filesystem::path& filename) 
     }
     output << "\nPhi:\n";
     for (const auto& entry : automaton.phis) {
-        output << entry.first;
+        output << phiIds.at(entry.first);
         for (const int successor : entry.second.successors(1)) {
             output << ' ' << successor;
         }
         output << '\n';
+    }
+    output.flush();
+    if (!output) {
+        throw std::runtime_error("failed to write RA output file: " + filename.string());
     }
 }

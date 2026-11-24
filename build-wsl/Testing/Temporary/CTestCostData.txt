@@ -1,14 +1,15 @@
 rpds_reproduction_tests 2 0.019055
-thesis_experiment2 7 0.2416
-paper_compositions 3 0.000860961
-pre_pop 3 0.000860843
-pre_replace_push 3 0.00059232
-post_replace_pop 3 0.00087389
-post_paper_example 3 0.0012966
-k3_partition_enumeration 3 0.00330862
-thesis_experiment1 6 0.000683903
-k3_multi_round_replace 3 0.000761909
-k3_chain_before_fix 2 0.00116399
-k3_chain_after_fix 2 0.00132291
-differential_saturation 1 0.00216128
+thesis_experiment2 9 0.366421
+paper_compositions 5 0.00197304
+pre_pop 5 0.000881922
+pre_replace_push 5 0.00151859
+post_replace_pop 5 0.00131185
+post_paper_example 5 0.00102567
+k3_partition_enumeration 5 0.367063
+thesis_experiment1 8 0.00102857
+k3_multi_round_replace 5 0.00104859
+k3_chain_before_fix 4 0.00237059
+k3_chain_after_fix 4 0.00144135
+differential_saturation 3 0.00476159
+thesis_encoding_io 2 0.00269576
 ---

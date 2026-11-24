@@ -1,0 +1,14 @@
+# Both pop edges must join in the first push round.
+number of registers:
+1
+
+P:
+0 1 2 3
+
+Delta:
+1 1 2 0 0
+2 1 3 0 0
+0 1 1 1 1
+
+Phi:
+1 2 3 1

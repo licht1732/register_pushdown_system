@@ -1,0 +1,26 @@
+# Guard 4 is registered but unused. Keep the exact acceptance at 55.
+number of registers:
+2
+
+Q:
+10 40 55 99
+
+P:
+10 40
+
+F:
+99
+
+Delta:
+40 1 55
+55 2 99
+55 3 99
+
+Accept:
+55 2 1
+
+Phi:
+1 2 5 4 3 1
+2 2 3 4 1 5
+3 2 3 1 5 4
+4 1 2 3 4 5

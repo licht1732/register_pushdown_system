@@ -1,0 +1,12 @@
+number of registers:
+3
+
+Q:
+
+P:
+
+F:
+
+Delta:
+
+Phi:

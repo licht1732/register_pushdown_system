@@ -1,0 +1,18 @@
+number of registers:
+1
+
+Q:
+0 1 2
+
+P:
+0 1
+
+F:
+2
+
+Delta:
+1 1 2
+0 1 1
+
+Phi:
+1 2 3 1

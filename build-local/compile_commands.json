@@ -1,0 +1,80 @@
+[
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -isystem /home/licht1732/.local/opt/cudd-3.0.0/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Wconversion -o CMakeFiles/rpds_core.dir/Algorithm.cpp.o -c /home/licht1732/register_pushdown_system/Algorithm.cpp",
+  "file": "/home/licht1732/register_pushdown_system/Algorithm.cpp",
+  "output": "CMakeFiles/rpds_core.dir/Algorithm.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -isystem /home/licht1732/.local/opt/cudd-3.0.0/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Wconversion -o CMakeFiles/rpds_core.dir/Compose.cpp.o -c /home/licht1732/register_pushdown_system/Compose.cpp",
+  "file": "/home/licht1732/register_pushdown_system/Compose.cpp",
+  "output": "CMakeFiles/rpds_core.dir/Compose.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -isystem /home/licht1732/.local/opt/cudd-3.0.0/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Wconversion -o CMakeFiles/rpds_core.dir/parser.cpp.o -c /home/licht1732/register_pushdown_system/parser.cpp",
+  "file": "/home/licht1732/register_pushdown_system/parser.cpp",
+  "output": "CMakeFiles/rpds_core.dir/parser.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -isystem /home/licht1732/.local/opt/cudd-3.0.0/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Wconversion -o CMakeFiles/rpds_core.dir/Phi.cpp.o -c /home/licht1732/register_pushdown_system/Phi.cpp",
+  "file": "/home/licht1732/register_pushdown_system/Phi.cpp",
+  "output": "CMakeFiles/rpds_core.dir/Phi.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -isystem /home/licht1732/.local/opt/cudd-3.0.0/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Wconversion -o CMakeFiles/rpds_core.dir/RA.cpp.o -c /home/licht1732/register_pushdown_system/RA.cpp",
+  "file": "/home/licht1732/register_pushdown_system/RA.cpp",
+  "output": "CMakeFiles/rpds_core.dir/RA.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -isystem /home/licht1732/.local/opt/cudd-3.0.0/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Wconversion -o CMakeFiles/rpds_core.dir/RPDS.cpp.o -c /home/licht1732/register_pushdown_system/RPDS.cpp",
+  "file": "/home/licht1732/register_pushdown_system/RPDS.cpp",
+  "output": "CMakeFiles/rpds_core.dir/RPDS.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -isystem /home/licht1732/.local/opt/cudd-3.0.0/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Wconversion -o CMakeFiles/rpds_core.dir/rule.cpp.o -c /home/licht1732/register_pushdown_system/rule.cpp",
+  "file": "/home/licht1732/register_pushdown_system/rule.cpp",
+  "output": "CMakeFiles/rpds_core.dir/rule.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -isystem /home/licht1732/.local/opt/cudd-3.0.0/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Wconversion -o CMakeFiles/rpds_core.dir/SaturationValidation.cpp.o -c /home/licht1732/register_pushdown_system/SaturationValidation.cpp",
+  "file": "/home/licht1732/register_pushdown_system/SaturationValidation.cpp",
+  "output": "CMakeFiles/rpds_core.dir/SaturationValidation.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -isystem /home/licht1732/.local/opt/cudd-3.0.0/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Wconversion -o CMakeFiles/rpds_core.dir/UnionFind.cpp.o -c /home/licht1732/register_pushdown_system/UnionFind.cpp",
+  "file": "/home/licht1732/register_pushdown_system/UnionFind.cpp",
+  "output": "CMakeFiles/rpds_core.dir/UnionFind.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -isystem /home/licht1732/.local/opt/cudd-3.0.0/include -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Wconversion -o CMakeFiles/rpds_core.dir/PreStarBDD.cpp.o -c /home/licht1732/register_pushdown_system/PreStarBDD.cpp",
+  "file": "/home/licht1732/register_pushdown_system/PreStarBDD.cpp",
+  "output": "CMakeFiles/rpds_core.dir/PreStarBDD.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -O3 -DNDEBUG -o CMakeFiles/rpds_pre_compare.dir/pre_compare.cpp.o -c /home/licht1732/register_pushdown_system/pre_compare.cpp",
+  "file": "/home/licht1732/register_pushdown_system/pre_compare.cpp",
+  "output": "CMakeFiles/rpds_pre_compare.dir/pre_compare.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -O3 -DNDEBUG -o CMakeFiles/rpds_tool.dir/main.cpp.o -c /home/licht1732/register_pushdown_system/main.cpp",
+  "file": "/home/licht1732/register_pushdown_system/main.cpp",
+  "output": "CMakeFiles/rpds_tool.dir/main.cpp.o"
+},
+{
+  "directory": "/home/licht1732/register_pushdown_system/build-local",
+  "command": "/usr/bin/c++ -DRPDS_TEST_DATA_DIR=\\\"/home/licht1732/register_pushdown_system/testdata\\\" -DRPDS_TEST_OUTPUT_DIR=\\\"/home/licht1732/register_pushdown_system/build-local/test-output\\\" -DRPDS_WITH_CUDD=1 -I/home/licht1732/register_pushdown_system -O3 -DNDEBUG -o CMakeFiles/rpds_tests.dir/tests.cpp.o -c /home/licht1732/register_pushdown_system/tests.cpp",
+  "file": "/home/licht1732/register_pushdown_system/tests.cpp",
+  "output": "CMakeFiles/rpds_tests.dir/tests.cpp.o"
+}
+]

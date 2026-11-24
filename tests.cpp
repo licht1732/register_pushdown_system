@@ -1,17 +1,34 @@
 #include "Algorithm.h"
 #include "Phi.h"
+#include "parser.h"
+#ifdef RPDS_WITH_CUDD
+#include "PreStarBDD.h"
+#endif
 
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <map>
 #include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
+
+// 通常はCMakeLists.txtがビルド時に絶対パスを渡す。
+// CMakeを使わない直接コンパイルや、CMake設定を読めないエディタでも
+// 未定義にならないように既定値を用意する。既に定義されていれば上書きしない。
+// この既定値で実行するときは、testdataがあるプロジェクト直下で実行する。
+#ifndef RPDS_TEST_DATA_DIR
+#define RPDS_TEST_DATA_DIR "testdata"
+#endif
+
+#ifndef RPDS_TEST_OUTPUT_DIR
+#define RPDS_TEST_OUTPUT_DIR "test-output"
+#endif
 
 namespace {
 
@@ -161,6 +178,122 @@ bool containsExactAcceptCondition(
         }
     }
     return false;
+}
+
+
+struct FileTestInput {
+    std::string name;
+    RPDS rpds;
+    RA ra;
+};
+
+std::filesystem::path testDataPath(const std::string& relative) {
+    return std::filesystem::u8path(RPDS_TEST_DATA_DIR) / relative;
+}
+
+std::filesystem::path testOutputPath(const std::string& name) {
+    const auto directory = std::filesystem::u8path(RPDS_TEST_OUTPUT_DIR) / name;
+    std::filesystem::create_directories(directory);
+    return directory;
+}
+
+// ファイルがテスト入力の原本。テスト実行時にC++から入力を再生成しない。
+FileTestInput loadTestInput(const std::string& name) {
+    const Parser parser;
+    const auto directory = testDataPath(name);
+    std::cout << "\n[Encoded input: " << name << "]\n"
+              << "  RPDS: " << (directory / "rpds.txt").string() << '\n'
+              << "  RA  : " << (directory / "ra.txt").string() << '\n';
+    return {name, parser.loadRPDS(directory / "rpds.txt"),
+            parser.loadRA(directory / "ra.txt")};
+}
+
+// 出力時にPhi IDを再採番するため、IDではなく等値関係の意味で比較する。
+void requireSameRA(const RA& expected, const RA& actual, const std::string& context) {
+    require(expected.k == actual.k && expected.states == actual.states
+                && expected.initialStates == actual.initialStates
+                && expected.finalStates == actual.finalStates,
+            context + ": register count or state sets differ");
+    require(expected.delta.size() == actual.delta.size(),
+            context + ": transition counts differ");
+    for (const RATransition& transition : expected.delta) {
+        require(containsTransition(
+                    actual, transition.from, expected.getPhi(transition.phi), transition.to),
+                context + ": missing " + std::to_string(transition.from) + " -- "
+                    + expected.getPhi(transition.phi).key() + " --> "
+                    + std::to_string(transition.to));
+    }
+    require(expected.acceptingConditions.size() == actual.acceptingConditions.size(),
+            context + ": accepting-condition counts differ");
+    for (const AcceptCondition& condition : expected.acceptingConditions) {
+        require(containsExactAcceptCondition(actual, condition),
+                context + ": missing an exact accepting condition");
+    }
+    std::multiset<std::string> expectedPhis;
+    std::multiset<std::string> actualPhis;
+    for (const auto& entry : expected.phis) {
+        expectedPhis.insert(entry.second.key());
+    }
+    for (const auto& entry : actual.phis) {
+        actualPhis.insert(entry.second.key());
+    }
+    require(expectedPhis == actualPhis, context + ": registered Phi tables differ");
+}
+
+void saveAndCheckRA(const RA& automaton, const std::filesystem::path& path) {
+    const Parser parser;
+    parser.saveRA(automaton, path);
+    requireSameRA(automaton, parser.loadRA(path), "encoded RA round trip");
+}
+
+// 結果全体と追加差分を、どちらも再読み込み可能な卒論形式で保存する。
+// added.ra.txtのFは空（Fは飽和中に増えない）。Accは新規条件だけを保存する。
+// added単体は飽和結果全体を表すRAではない点に注意する。
+void saveTestOutput(const FileTestInput& test, const RA& result) {
+    const auto directory = testOutputPath(test.name);
+    saveAndCheckRA(result, directory / "result.ra.txt");
+    RA added(result.k);
+    added.states = result.states;
+    added.initialStates = result.initialStates;
+    for (const RATransition& transition : collectAddedTransitions(test.ra, result)) {
+        const int phiId = added.addPhi(result.getPhi(transition.phi));
+        added.addTransition({transition.from, phiId, transition.to});
+    }
+    for (const AcceptCondition& condition : result.acceptingConditions) {
+        if (!containsExactAcceptCondition(test.ra, condition)) {
+            added.addAcceptCondition(condition.state, condition.relation);
+        }
+    }
+    saveAndCheckRA(added, directory / "added.ra.txt");
+    std::cout << "  Encoded result: " << (directory / "result.ra.txt").string() << '\n'
+              << "  Encoded additions: " << (directory / "added.ra.txt").string() << '\n';
+}
+
+RA runPreTest(const FileTestInput& test, bool strict = true, SaturationTrace* trace = nullptr) {
+    RA result = Algorithm().preStar(test.rpds, test.ra, strict, trace);
+#ifdef RPDS_WITH_CUDD
+    const RA symbolic = preStarBDD(test.rpds, test.ra, strict);
+    requireSameRA(result, symbolic, "BDD vs explicit (" + test.name + ")");
+#endif
+    saveTestOutput(test, result);
+    return result;
+}
+
+RA runPostTest(const FileTestInput& test, SaturationTrace* trace = nullptr) {
+    RA result = Algorithm().postStar(test.rpds, test.ra, trace);
+    saveTestOutput(test, result);
+    return result;
+}
+
+// 合成・列挙の単体テストには遷移がないため、空のQ/P/F/DeltaとPhi表を保存する。
+void savePhiResults(const std::string& name, int k, const std::vector<Phi>& values) {
+    RA table(k);
+    for (const Phi& value : values) {
+        table.addPhi(value);
+    }
+    const auto path = testOutputPath(name) / "result.ra.txt";
+    saveAndCheckRA(table, path);
+    std::cout << "  Encoded Phi results: " << path.string() << '\n';
 }
 
 // finalStatesは任意のレジスタ関係を受理する条件、acceptingConditionsは
@@ -428,18 +561,13 @@ std::vector<RATransition> showAndSaveAddedTransitions(
 }
 
 std::vector<Phi> paperPhis() {
-    return {
-        Phi::fromClasses(2, {{0, 2}, {1}, {3, 4}}),
-        Phi::fromClasses(2, {{0}, {1, 3}, {2, 4}}),
-        Phi::fromClasses(2, {{0}, {1}, {2, 3, 4}}),
-        Phi::fromClasses(2, {{0, 1, 4}, {2, 3}}),
-        Phi::fromClasses(2, {{0, 2}, {1, 3}, {4}}),
-        Phi::fromClasses(2, {{0, 2, 4}, {1, 3}}),
-        Phi::fromClasses(2, {{0, 2}, {1, 3, 4}}),
-        Phi::fromClasses(2, {{0, 2, 3}, {1, 4}}),
-        Phi::fromClasses(2, {{0, 2, 3, 4}, {1}}),
-        Phi::fromClasses(2, {{0, 2, 3}, {1}, {4}})
-    };
+    const RA table = Parser().loadRA(testDataPath("compositions/ieice_phis.txt"));
+    std::vector<Phi> values;
+    for (const auto& entry : table.phis) {
+        values.push_back(entry.second);
+    }
+    require(values.size() == 10U, "IEICE composition fixture must contain ten Phi values");
+    return values;
 }
 
 void testPaperCompositions() {
@@ -455,6 +583,7 @@ void testPaperCompositions() {
     phi[0].print(std::cout);
     std::cout << '\n';
     printPhiResults("composeMiddle results", middle);
+    savePhiResults("paper_compositions/middle", 2, middle);
 
     require(middle.size() == 3U, "Example 3.1 middle composition must have three results");
     require(containsPhi(middle, phi[4]), "middle composition is missing phi4");
@@ -476,6 +605,8 @@ void testPaperCompositions() {
         std::cout << '\n';
         printPhiResults("composeRight(phi" + std::to_string(index) + ", phi2)", withPhi2);
         printPhiResults("composeRight(phi" + std::to_string(index) + ", phi3)", withPhi3);
+        savePhiResults("paper_compositions/right_" + std::to_string(index) + "_2", 2, withPhi2);
+        savePhiResults("paper_compositions/right_" + std::to_string(index) + "_3", 2, withPhi3);
 
         require(withPhi2.size() == 1U && withPhi2[0] == phi[2],
                 "Example 3.1 right composition with phi2 is wrong");
@@ -487,8 +618,9 @@ void testPaperCompositions() {
               << (inverseReturnsToOriginal ? "true" : "false") << '\n';
     require(inverseReturnsToOriginal, "inverse must be an involution");
 
-    const Phi thesisFirst = Phi::fromClasses(3, {{0, 3, 5}, {1, 4}, {2, 6}});
-    const Phi thesisSecond = Phi::fromClasses(3, {{0, 2, 5}, {1, 4, 6}, {3}});
+    const RA thesisTable = Parser().loadRA(testDataPath("compositions/thesis_phis.txt"));
+    const Phi thesisFirst = thesisTable.getPhi(1);
+    const Phi thesisSecond = thesisTable.getPhi(2);
     const Phi thesisExpected1 = Phi::fromClasses(3, {{0, 5}, {1, 4}, {2, 3, 6}});
     const Phi thesisExpected2 = Phi::fromClasses(3, {{0, 5}, {1, 4}, {2, 6}, {3}});
     const auto thesisComposition = Phi::composePre(thesisFirst, thesisSecond);
@@ -500,6 +632,7 @@ void testPaperCompositions() {
     thesisSecond.print(std::cout);
     std::cout << '\n';
     printPhiResults("Comp results", thesisComposition);
+    savePhiResults("paper_compositions/thesis", 3, thesisComposition);
 
     require(thesisComposition.size() == 2U,
             "the thesis Chapter 5 Comp example must have two results");
@@ -511,26 +644,11 @@ void testPaperCompositions() {
 
 void testPrePop() {
     // 卒論 Algorithm 1, pop分岐が (p,phi0)->q を追加することを検証する。
-    const Phi allEqual = Phi::fromClasses(1, {{0, 1, 2}});
-    RPDS rpds(1);
-    rpds.addState(0);
-    rpds.addState(1);
-    rpds.addPhi(0, allEqual);
-    Rule pop;
-    pop.q1 = 0;
-    pop.phi = 0;
-    pop.q2 = 1;
-    rpds.addRule(pop);
+    const FileTestInput test = loadTestInput("pre_pop");
+    const RA& input = test.ra;
+    const Phi allEqual = input.getPhi(1);
 
-    RA input(1);
-    input.addInitialState(0);
-    input.addInitialState(1);
-    input.addState(2);
-    input.addFinalState(2);
-    input.addPhi(0, allEqual);
-    input.addTransition({1, 0, 2});
-
-    const RA result = Algorithm().preStar(rpds, input);
+    const RA result = runPreTest(test);
     const std::map<int, std::string> stateNames = {
         {0, "p"}, {1, "q"}, {2, "final"}
     };
@@ -547,33 +665,12 @@ void testPrePop() {
 void testPreReplaceAndPush() {
     // pre*のreplace/push分岐をk=1の最小構成で個別に通す。
     const Phi keep = Phi::fromClasses(1, {{0, 1}, {2}});
-    const Phi allEqual = Phi::fromClasses(1, {{0, 1, 2}});
 
     for (const bool pushCase : {false, true}) {
-        RPDS rpds(1);
-        rpds.addState(0);
-        rpds.addState(1);
-        rpds.addPhi(0, keep);
-        Rule rule;
-        rule.q1 = 0;
-        rule.phi = 0;
-        rule.q2 = 1;
-        rule.gamma = pushCase ? std::vector<int>{0, 0} : std::vector<int>{0};
-        rpds.addRule(rule);
+        const FileTestInput test = loadTestInput(pushCase ? "pre_push" : "pre_replace");
+        const RA& input = test.ra;
 
-        RA input(1);
-        input.addInitialState(0);
-        input.addInitialState(1);
-        input.addState(2);
-        input.addState(3);
-        input.addFinalState(pushCase ? 3 : 2);
-        input.addPhi(0, allEqual);
-        input.addTransition({1, 0, 2});
-        if (pushCase) {
-            input.addTransition({2, 0, 3});
-        }
-
-        const RA result = Algorithm().preStar(rpds, input);
+        const RA result = runPreTest(test);
         const std::map<int, std::string> stateNames = pushCase
             ? std::map<int, std::string>{{0, "p"}, {1, "q"}, {2, "middle"}, {3, "final"}}
             : std::map<int, std::string>{{0, "p"}, {1, "q"}, {2, "final"}, {3, "unused"}};
@@ -596,25 +693,9 @@ void testPostReplaceAndPopAcceptance() {
     const Phi keep = Phi::fromClasses(1, {{0, 1}, {2}});
     const Phi allEqual = Phi::fromClasses(1, {{0, 1, 2}});
 
-    RPDS replaceRpds(1);
-    replaceRpds.addState(0);
-    replaceRpds.addState(1);
-    replaceRpds.addPhi(0, keep);
-    Rule replace;
-    replace.q1 = 0;
-    replace.phi = 0;
-    replace.q2 = 1;
-    replace.gamma = {0};
-    replaceRpds.addRule(replace);
-
-    RA replaceInput(1);
-    replaceInput.addInitialState(0);
-    replaceInput.addInitialState(1);
-    replaceInput.addState(2);
-    replaceInput.addFinalState(2);
-    replaceInput.addPhi(0, keep);
-    replaceInput.addTransition({0, 0, 2});
-    const RA replaceResult = Algorithm().postStar(replaceRpds, replaceInput);
+    const FileTestInput replaceTest = loadTestInput("post_replace");
+    const RA& replaceInput = replaceTest.ra;
+    const RA replaceResult = runPostTest(replaceTest);
     const std::map<int, std::string> stateNames = {
         {0, "p"}, {1, "q"}, {2, "final"}
     };
@@ -632,24 +713,9 @@ void testPostReplaceAndPopAcceptance() {
     require(containsTransition(replaceResult, 1, allEqual, 2),
             "post* replace branch did not add its transition");
 
-    RPDS popRpds(1);
-    popRpds.addState(0);
-    popRpds.addState(1);
-    popRpds.addPhi(0, keep);
-    Rule pop;
-    pop.q1 = 0;
-    pop.phi = 0;
-    pop.q2 = 1;
-    popRpds.addRule(pop);
-
-    RA popInput(1);
-    popInput.addInitialState(0);
-    popInput.addInitialState(1);
-    popInput.addState(2);
-    popInput.addFinalState(2);
-    popInput.addPhi(0, keep);
-    popInput.addTransition({0, 0, 2});
-    const RA popResult = Algorithm().postStar(popRpds, popInput);
+    const FileTestInput popTest = loadTestInput("post_pop");
+    const RA& popInput = popTest.ra;
+    const RA popResult = runPostTest(popTest);
 
     (void)showTransitionDifference(
         "post* minimal pop (rule: p -> q, stack action: epsilon)",
@@ -669,40 +735,10 @@ void testPostReplaceAndPopAcceptance() {
 void testPostPaperExample() {
     // IEICE論文 Example 4.1を構成し、本文中のr5・r6が生成されることを確認する。
     const std::vector<Phi> phi = paperPhis();
-    RPDS rpds(2);
-    for (int state = 0; state <= 2; ++state) {
-        rpds.addState(state);
-    }
-    rpds.addPhi(0, phi[0]);
-    rpds.addPhi(1, phi[1]);
-    Rule pop;
-    pop.q1 = 0;
-    pop.phi = 0;
-    pop.q2 = 1;
-    rpds.addRule(pop);
-    Rule push;
-    push.q1 = 1;
-    push.phi = 1;
-    push.q2 = 2;
-    push.gamma = {0, 1};
-    rpds.addRule(push);
+    const FileTestInput test = loadTestInput("post_paper_example");
+    const RA& input = test.ra;
 
-    RA input(2);
-    for (int state = 0; state <= 4; ++state) {
-        input.addState(state);
-    }
-    for (int state = 0; state <= 2; ++state) {
-        input.addInitialState(state);
-    }
-    input.addPhi(0, phi[0]);
-    input.addPhi(2, phi[2]);
-    input.addPhi(3, phi[3]);
-    input.addTransition({0, 0, 3});
-    input.addTransition({3, 2, 3});
-    input.addTransition({3, 3, 4});
-    input.addAcceptCondition(4, RegisterRelation::fromClasses(2, {{0, 1}}));
-
-    const RA result = Algorithm().postStar(rpds, input);
+    const RA result = runPostTest(test);
     int middleState = -1;
     for (const RATransition& transition : result.delta) {
         if (transition.from == 2 && result.getPhi(transition.phi) == phi[5]) {
@@ -751,7 +787,10 @@ void testK3PartitionEnumerationRegression() {
     // 7要素の集合分割数Bell(7)=877をすべて重複なく列挙できることを確認する。
     // 以前は再帰中のvector再確保で走査中の参照が無効になり、未定義動作に
     // なっていたため、その直接的な回帰テストでもある。
-    const std::vector<Phi> all = Phi::enumerateAllPhi(3);
+    const RA config = Parser().loadRA(testDataPath("k3_partition_enumeration/ra.txt"));
+    require(config.k == 3, "partition enumeration fixture must request k=3");
+    const std::vector<Phi> all = Phi::enumerateAllPhi(config.k);
+    savePhiResults("k3_partition_enumeration", config.k, all);
     std::set<std::string> keys;
     for (const Phi& phi : all) {
         keys.insert(phi.key());
@@ -777,7 +816,7 @@ void testK3PartitionEnumerationRegression() {
 }
 
 void testThesisK3Experiment1() {
-    // 卒論第6章6.1「実験1」を直接構成する。
+    // 卒論第6章6.1「実験1」を卒論形式のファイルから読み込む。
     // この入力RAは意図的に初期状態へ入る遷移を含むため、通常モードでは
     // 拒否され、実験再現モード（第3引数false）でのみ飽和処理を行う。
     constexpr int p1 = 0;
@@ -791,79 +830,10 @@ void testThesisK3Experiment1() {
     constexpr int q4 = 8;
     constexpr int q5 = 9;
 
-    const Phi phi1 = Phi::fromClasses(3, {{0, 1, 3}, {2, 4, 5, 6}});
-    const Phi phi2 = Phi::fromClasses(3, {{0, 1, 3}, {2, 5}, {4, 6}});
-    const Phi phi3 = Phi::fromClasses(3, {{0, 3}, {1, 4}, {2}, {5, 6}});
-    const Phi phi4 = Phi::fromClasses(3, {{0, 3, 4}, {1}, {2, 5, 6}});
-    const Phi phi5 = Phi::fromClasses(3, {{0, 3}, {1, 6}, {2, 4, 5}});
-    const Phi phi6 = Phi::fromClasses(3, {{0, 4, 6}, {1, 2, 5}, {3}});
-    const Phi phi7 = Phi::fromClasses(3, {{0}, {1, 4}, {2, 5}, {3, 6}});
-    const Phi phi8 = Phi::fromClasses(3, {{0, 3}, {1, 4}, {2, 5, 6}});
-    const Phi phi9 = Phi::fromClasses(3, {{0, 4, 6}, {1, 3}, {2, 5}});
-
-    RPDS rpds(3);
-    for (const int state : {p1, p2, p3, p4, p5, q1, q2, q4}) {
-        rpds.addState(state);
-    }
-    rpds.addPhi(1, phi1);
-    rpds.addPhi(2, phi2);
-    rpds.addPhi(3, phi3);
-    rpds.addPhi(4, phi4);
-
-    Rule rule;
-    rule.q1 = p1;
-    rule.phi = 1;
-    rule.q2 = q2;
-    rule.gamma = {};
-    rpds.addRule(rule);
-
-    rule = {};
-    rule.q1 = p2;
-    rule.phi = 2;
-    rule.q2 = q4;
-    rule.gamma = {2};
-    rpds.addRule(rule);
-
-    rule = {};
-    rule.q1 = p3;
-    rule.phi = 3;
-    rule.q2 = q1;
-    rule.gamma = {1, 0};
-    rpds.addRule(rule);
-
-    rule = {};
-    rule.q1 = p4;
-    rule.phi = 4;
-    rule.q2 = p1;
-    rule.gamma = {2};
-    rpds.addRule(rule);
-
-    rule = {};
-    rule.q1 = p5;
-    rule.phi = 3;
-    rule.q2 = p2;
-    rule.gamma = {0};
-    rpds.addRule(rule);
-
-    RA input(3);
-    for (int state = p1; state <= q5; ++state) {
-        input.addState(state);
-    }
-    for (const int state : {p1, p2, p3, p4, p5, q1, q2, q4}) {
-        input.addInitialState(state);
-    }
-    input.addFinalState(q2);
-    input.addFinalState(q5);
-    input.addPhi(5, phi5);
-    input.addPhi(6, phi6);
-    input.addPhi(7, phi7);
-    input.addPhi(8, phi8);
-    input.addPhi(9, phi9);
-    input.addTransition({q1, 5, q2});
-    input.addTransition({q2, 6, q1});
-    input.addTransition({q3, 7, q4});
-    input.addTransition({q4, 8, q5});
-    input.addTransition({q1, 9, q3});
+    const FileTestInput test = loadTestInput("thesis_experiment1");
+    const RPDS& rpds = test.rpds;
+    const RA& input = test.ra;
+    const Phi phi1 = rpds.getPhi(1);
 
     bool strictModeRejected = false;
     std::string strictModeMessage;
@@ -873,10 +843,19 @@ void testThesisK3Experiment1() {
         strictModeMessage = error.what();
         strictModeRejected = std::string(error.what()).find("initial state") != std::string::npos;
     }
+#ifdef RPDS_WITH_CUDD
+    bool symbolicRejected = false;
+    try {
+        (void)preStarBDD(rpds, input);
+    } catch (const std::invalid_argument& error) {
+        symbolicRejected = std::string(error.what()).find("initial state") != std::string::npos;
+    }
+    require(symbolicRejected, "the BDD must reject Experiment 1 under strict validation");
+#endif
 
     // 卒論自身が正当性保証の対象外と断った上で行っている動作実験を再現する。
     SaturationTrace trace;
-    const RA result = Algorithm().preStar(rpds, input, false, &trace);
+    const RA result = runPreTest(test, false, &trace);
 
     const std::map<int, std::string> stateNames = {
         {p1, "p1"}, {p2, "p2"}, {p3, "p3"}, {p4, "p4"}, {p5, "p5"},
@@ -938,56 +917,13 @@ void testThesisK5Experiment2() {
     //   0..4  = x1..x5
     //   5..9  = x'1..x'5
     //   10    = y(top)
-    const Phi phi1 = Phi::fromClasses(
-        5,
-        {{0, 5}, {1, 10}, {2}, {3}, {4}, {6}, {7}, {8}, {9}});
-    const Phi phi2 = Phi::fromClasses(
-        5,
-        {{0}, {1}, {2}, {3}, {4}, {5, 10}, {6}, {7}, {8}, {9}});
-    const Phi phi3 = Phi::fromClasses(
-        5,
-        {{0, 5, 10}, {1}, {2}, {3}, {4}, {6}, {7}, {8}, {9}});
-    const Phi phi4 = Phi::fromClasses(
-        5,
-        {{0, 5, 6}, {1}, {2}, {3}, {4}, {7}, {8}, {9}, {10}});
-
-    RPDS rpds(5);
-    for (const int state : {p1, p2, q1}) {
-        rpds.addState(state);
-    }
-    rpds.addPhi(1, phi1);
-    rpds.addPhi(2, phi2);
-
-    // 論文のpush列「1 2」は1始まりなので、C++では {0, 1} とする。
-    Rule push;
-    push.q1 = p1;
-    push.phi = 1;
-    push.q2 = q1;
-    push.gamma = {0, 1};
-    rpds.addRule(push);
-
-    // 同様に、論文のreplace列「2」はC++ではレジスタ添字1になる。
-    // push規則を先に登録することで、同じ飽和処理中に作られたp1->q3も
-    // この規則が利用できる。
-    Rule replace;
-    replace.q1 = p2;
-    replace.phi = 2;
-    replace.q2 = p1;
-    replace.gamma = {1};
-    rpds.addRule(replace);
-
-    RA input(5);
-    for (const int state : {p1, p2, q1, q2, q3}) {
-        input.addState(state);
-    }
-    for (const int state : {p1, p2, q1}) {
-        input.addInitialState(state);
-    }
-    input.addFinalState(q3);
-    input.addPhi(3, phi3);
-    input.addPhi(4, phi4);
-    input.addTransition({q1, 3, q2});
-    input.addTransition({q2, 4, q3});
+    const FileTestInput test = loadTestInput("thesis_experiment2");
+    const RPDS& rpds = test.rpds;
+    const RA& input = test.ra;
+    const Phi& phi1 = rpds.getPhi(1);
+    const Phi& phi2 = rpds.getPhi(2);
+    const Phi& phi3 = input.getPhi(1); // RA内ID 1は論文のphi3。
+    const Phi& phi4 = input.getPhi(2); // RA内ID 2は論文のphi4。
 
     // 卒論の実装が数えた合成候補を、重複を残したまま再構成する。
     // 数学上のdeltaは集合なので、同じPhiを持つ候補は後でRAへ追加するときに
@@ -1078,7 +1014,7 @@ void testThesisK5Experiment2() {
             "the filtered p1 candidates must produce 10,348 p2 candidate occurrences");
 
     SaturationTrace trace;
-    const RA result = Algorithm().preStar(rpds, input, &trace);
+    const RA result = runPreTest(test, true, &trace);
     const std::map<int, std::string> stateNames = {
         {p1, "p1"}, {p2, "p2"}, {q1, "q1"}, {q2, "q2"}, {q3, "q3"}
     };
@@ -1144,9 +1080,9 @@ void testNewK3MultiRoundReplaceCase() {
     constexpr int finalState = 23;
 
     // 全レジスタを保存し、x1だけがtopと等しい。x2とx3は互いにもtopにも異なる。
-    const Phi stableX1Top = Phi::fromClasses(
-        3,
-        {{0, 3, 6}, {1, 4}, {2, 5}});
+    const FileTestInput test = loadTestInput("k3_multi_round_replace");
+    const RA& input = test.ra;
+    const Phi stableX1Top = input.getPhi(1);
 
     const std::vector<Phi> selfComposition =
         Phi::composePre(stableX1Top, stableX1Top);
@@ -1158,38 +1094,7 @@ void testNewK3MultiRoundReplaceCase() {
     require(selfComposition.size() == 1U && selfComposition[0] == stableX1Top,
             "the new k=3 fixture must be stable under pre composition");
 
-    RPDS rpds(3);
-    rpds.addState(stateA);
-    rpds.addState(stateB);
-    rpds.addState(stateC);
-    rpds.addPhi(0, stableX1Top);
-
-    // この規則を先に置く。1周目開始時にはstateBからの遷移がないので追加不能。
-    Rule first;
-    first.q1 = stateA;
-    first.phi = 0;
-    first.q2 = stateB;
-    first.gamma = {0};
-    rpds.addRule(first);
-
-    // 1周目に、入力のstateC->finalStateを使ってstateB->finalStateを追加する。
-    Rule second;
-    second.q1 = stateB;
-    second.phi = 0;
-    second.q2 = stateC;
-    second.gamma = {0};
-    rpds.addRule(second);
-
-    RA input(3);
-    input.addInitialState(stateA);
-    input.addInitialState(stateB);
-    input.addInitialState(stateC);
-    input.addState(finalState);
-    input.addFinalState(finalState);
-    input.addPhi(0, stableX1Top);
-    input.addTransition({stateC, 0, finalState});
-
-    const RA result = Algorithm().preStar(rpds, input);
+    const RA result = runPreTest(test);
 
     const std::map<int, std::string> stateNames = {
         {stateA, "A"}, {stateB, "B"}, {stateC, "C"}, {finalState, "final"}
@@ -1199,11 +1104,11 @@ void testNewK3MultiRoundReplaceCase() {
         input,
         result,
         stateNames);
-    // Algorithm内部のログではなく、規則の依存関係から必要になる周回を説明する。
+    // 規則の依存関係の説明。現在の差分worklistでは空になれば終了する。
     std::cout << "  Saturation dependency:\n"
               << "    Round 1: C -> final lets rule B -> C add B -> final.\n"
               << "    Round 2: new B -> final lets rule A -> B add A -> final.\n"
-              << "    Round 3: no new transition, so saturation stops.\n";
+              << "    The worklist is empty, so saturation stops.\n";
 
     require(result.delta.size() == 3U,
             "the new k=3 multi-round case must contain exactly three transitions");
@@ -1243,61 +1148,18 @@ void testProposedK3ChainBeforeFix() {
     constexpr int q1 = 33;
     constexpr int q3 = 34;
 
-    const Phi originalPhi1 = Phi::fromClasses(
-        3,
-        {{0, 3}, {1, 4}, {2, 5}, {6}});
-    // 形式エラーだけを直し、2回目の x2' を欠けていた x2 に戻す。
-    const Phi structurallyValidPhi2 = Phi::fromClasses(
-        3,
-        {{0, 3, 4}, {1, 6}, {2, 5}});
-    const Phi originalPhi3 = Phi::fromClasses(
-        3,
-        {{0, 1, 4}, {3, 6}, {2, 5}});
+    const FileTestInput test = loadTestInput("k3_chain_before_fix");
+    const RPDS& rpds = test.rpds;
+    const RA& input = test.ra;
+    const Phi originalPhi1 = rpds.getPhi(1);
+    const Phi originalPhi3 = rpds.getPhi(3);
 
     require(!originalPhi1.sameClass(0, originalPhi1.topIndex()),
             "the before-fix phi1 must keep x1 different from y");
     require(!originalPhi3.sameClass(1, originalPhi3.topIndex()),
             "the before-fix phi3 must keep x2 different from y");
 
-    RPDS rpds(3);
-    for (const int state : {p1, p2, p3, q1}) {
-        rpds.addState(state);
-    }
-    rpds.addPhi(1, originalPhi1);
-    rpds.addPhi(2, structurallyValidPhi2);
-    rpds.addPhi(3, originalPhi3);
-
-    Rule rule;
-    rule.q1 = p1;
-    rule.phi = 1;
-    rule.q2 = p2;
-    rule.gamma = {};
-    rpds.addRule(rule);
-
-    rule = {};
-    rule.q1 = p2;
-    rule.phi = 2;
-    rule.q2 = q1;
-    rule.gamma = {1}; // 論文表記のレス2。
-    rpds.addRule(rule);
-
-    rule = {};
-    rule.q1 = q1;
-    rule.phi = 3;
-    rule.q2 = p3;
-    rule.gamma = {0}; // 論文表記のレス1。
-    rpds.addRule(rule);
-
-    RA input(3);
-    for (const int state : {p1, p2, p3, q1}) {
-        input.addInitialState(state);
-    }
-    input.addState(q3);
-    input.addFinalState(q3);
-    input.addPhi(1, originalPhi1);
-    input.addTransition({p3, 1, q3});
-
-    const RA result = Algorithm().preStar(rpds, input);
+    const RA result = runPreTest(test);
     const std::map<int, std::string> stateNames = {
         {p1, "p1"}, {p2, "p2"}, {p3, "p3"}, {q1, "q1"}, {q3, "q3"}
     };
@@ -1318,32 +1180,11 @@ void testProposedK3ChainBeforeFix() {
 
     // phi1まで直すとq1の規則は動くが、元のphi3ではx2 != yのため
     // p2の規則はまだ動かないことも個別に確認する。
-    const Phi phi1WithX1Top = Phi::fromClasses(
-        3,
-        {{0, 3, 6}, {1, 4}, {2, 5}});
-
-    RPDS partiallyFixedRpds(3);
-    for (const int state : {p1, p2, p3, q1}) {
-        partiallyFixedRpds.addState(state);
-    }
-    partiallyFixedRpds.addPhi(1, phi1WithX1Top);
-    partiallyFixedRpds.addPhi(2, structurallyValidPhi2);
-    partiallyFixedRpds.addPhi(3, originalPhi3);
-    for (const Rule& currentRule : rpds.rules) {
-        partiallyFixedRpds.addRule(currentRule);
-    }
-
-    RA partiallyFixedInput(3);
-    for (const int state : {p1, p2, p3, q1}) {
-        partiallyFixedInput.addInitialState(state);
-    }
-    partiallyFixedInput.addState(q3);
-    partiallyFixedInput.addFinalState(q3);
-    partiallyFixedInput.addPhi(1, phi1WithX1Top);
-    partiallyFixedInput.addTransition({p3, 1, q3});
+    const FileTestInput partialTest = loadTestInput("k3_chain_partial_fix");
+    const RA& partiallyFixedInput = partialTest.ra;
 
     const RA partiallyFixedResult =
-        Algorithm().preStar(partiallyFixedRpds, partiallyFixedInput);
+        runPreTest(partialTest);
     (void)showTransitionDifference(
         "Proposed k=3 chain before fix: phi1 fixed but phi3 still has x2 != y",
         partiallyFixedInput,
@@ -1365,15 +1206,11 @@ void testProposedK3ChainAfterFix() {
     constexpr int q1 = 43;
     constexpr int q3 = 44;
 
-    const Phi phi1 = Phi::fromClasses(
-        3,
-        {{0, 3, 6}, {1, 4}, {2, 5}});
-    const Phi phi2 = Phi::fromClasses(
-        3,
-        {{0, 3, 4}, {1, 6}, {2, 5}});
-    const Phi phi3 = Phi::fromClasses(
-        3,
-        {{0, 1, 4, 6}, {3}, {2, 5}});
+    const FileTestInput test = loadTestInput("k3_chain_after_fix");
+    const RPDS& rpds = test.rpds;
+    const RA& input = test.ra;
+    const Phi phi1 = rpds.getPhi(1);
+    const Phi phi3 = rpds.getPhi(3);
     const Phi expectedP2First = Phi::fromClasses(
         3,
         {{0, 4}, {1, 3, 6}, {2, 5}});
@@ -1386,45 +1223,7 @@ void testProposedK3ChainAfterFix() {
     require(phi3.sameClass(1, phi3.topIndex()),
             "the fixed phi3 must say x2 = y for the p2 replace rule");
 
-    RPDS rpds(3);
-    for (const int state : {p1, p2, p3, q1}) {
-        rpds.addState(state);
-    }
-    rpds.addPhi(1, phi1);
-    rpds.addPhi(2, phi2);
-    rpds.addPhi(3, phi3);
-
-    Rule rule;
-    rule.q1 = p1;
-    rule.phi = 1;
-    rule.q2 = p2;
-    rule.gamma = {};
-    rpds.addRule(rule);
-
-    rule = {};
-    rule.q1 = p2;
-    rule.phi = 2;
-    rule.q2 = q1;
-    rule.gamma = {1}; // 論文表記のレス2。
-    rpds.addRule(rule);
-
-    rule = {};
-    rule.q1 = q1;
-    rule.phi = 3;
-    rule.q2 = p3;
-    rule.gamma = {0}; // 論文表記のレス1。
-    rpds.addRule(rule);
-
-    RA input(3);
-    for (const int state : {p1, p2, p3, q1}) {
-        input.addInitialState(state);
-    }
-    input.addState(q3);
-    input.addFinalState(q3);
-    input.addPhi(1, phi1);
-    input.addTransition({p3, 1, q3});
-
-    const RA result = Algorithm().preStar(rpds, input);
+    const RA result = runPreTest(test);
     const std::map<int, std::string> stateNames = {
         {p1, "p1"}, {p2, "p2"}, {p3, "p3"}, {q1, "q1"}, {q3, "q3"}
     };
@@ -1467,39 +1266,11 @@ void testDifferentialSaturationWorklists() {
         constexpr int middle = 3;
         constexpr int finalState = 4;
 
-        RPDS rpds(1);
-        for (const int state : {p, q, source}) {
-            rpds.addState(state);
-        }
-        rpds.addPhi(0, keep);
-        rpds.addPhi(1, allEqual);
-
-        Rule push;
-        push.q1 = p;
-        push.phi = 0;
-        push.q2 = q;
-        push.gamma = {0, 0};
-        rpds.addRule(push);
-
-        Rule makeFirst;
-        makeFirst.q1 = q;
-        makeFirst.phi = 1;
-        makeFirst.q2 = source;
-        makeFirst.gamma = {0};
-        rpds.addRule(makeFirst);
-
-        RA input(1);
-        for (const int state : {p, q, source}) {
-            input.addInitialState(state);
-        }
-        input.addState(middle);
-        input.addFinalState(finalState);
-        input.addPhi(0, allEqual);
-        input.addTransition({source, 0, middle});
-        input.addTransition({middle, 0, finalState});
+        const FileTestInput test = loadTestInput("delta_pre_late_first");
+        const RA& input = test.ra;
 
         SaturationTrace trace;
-        const RA result = Algorithm().preStar(rpds, input, &trace);
+        const RA result = runPreTest(test, true, &trace);
         const std::map<int, std::string> names = {
             {p, "p"}, {q, "q"}, {source, "source"},
             {middle, "middle"}, {finalState, "final"}
@@ -1531,38 +1302,11 @@ void testDifferentialSaturationWorklists() {
         constexpr int source = 3;
         constexpr int finalState = 4;
 
-        RPDS rpds(1);
-        for (const int state : {p, q, middle, source}) {
-            rpds.addState(state);
-        }
-        rpds.addPhi(0, keep);
-        rpds.addPhi(1, allEqual);
-
-        Rule push;
-        push.q1 = p;
-        push.phi = 0;
-        push.q2 = q;
-        push.gamma = {0, 0};
-        rpds.addRule(push);
-
-        Rule makeSecond;
-        makeSecond.q1 = middle;
-        makeSecond.phi = 1;
-        makeSecond.q2 = source;
-        makeSecond.gamma = {0};
-        rpds.addRule(makeSecond);
-
-        RA input(1);
-        for (const int state : {p, q, middle, source}) {
-            input.addInitialState(state);
-        }
-        input.addFinalState(finalState);
-        input.addPhi(0, allEqual);
-        input.addTransition({q, 0, middle});
-        input.addTransition({source, 0, finalState});
+        const FileTestInput test = loadTestInput("delta_pre_late_second");
+        const RA& input = test.ra;
 
         SaturationTrace trace;
-        const RA result = Algorithm().preStar(rpds, input, false, &trace);
+        const RA result = runPreTest(test, false, &trace);
         const std::map<int, std::string> names = {
             {p, "p"}, {q, "q"}, {middle, "middle"},
             {source, "source"}, {finalState, "final"}
@@ -1592,35 +1336,11 @@ void testDifferentialSaturationWorklists() {
         constexpr int popTarget = 2;
         constexpr int finalState = 3;
 
-        RPDS rpds(1);
-        for (const int state : {source, pushedState, popTarget}) {
-            rpds.addState(state);
-        }
-        rpds.addPhi(0, allEqual);
-
-        Rule push;
-        push.q1 = source;
-        push.phi = 0;
-        push.q2 = pushedState;
-        push.gamma = {0, 0};
-        rpds.addRule(push);
-
-        Rule pop;
-        pop.q1 = pushedState;
-        pop.phi = 0;
-        pop.q2 = popTarget;
-        rpds.addRule(pop);
-
-        RA input(1);
-        for (const int state : {source, pushedState, popTarget}) {
-            input.addInitialState(state);
-        }
-        input.addFinalState(finalState);
-        input.addPhi(0, allEqual);
-        input.addTransition({source, 0, finalState});
+        const FileTestInput test = loadTestInput("delta_post_late_second");
+        const RA& input = test.ra;
 
         SaturationTrace trace;
-        const RA result = Algorithm().postStar(rpds, input, &trace);
+        const RA result = runPostTest(test, &trace);
         const int scaffoldState = 4;
         const std::map<int, std::string> names = {
             {source, "source"}, {pushedState, "pushed"},
@@ -1653,35 +1373,11 @@ void testDifferentialSaturationWorklists() {
         constexpr int popTarget = 2;
         constexpr int finalState = 3;
 
-        RPDS rpds(1);
-        for (const int state : {source, replacedState, popTarget}) {
-            rpds.addState(state);
-        }
-        rpds.addPhi(0, allEqual);
-
-        Rule replace;
-        replace.q1 = source;
-        replace.phi = 0;
-        replace.q2 = replacedState;
-        replace.gamma = {0};
-        rpds.addRule(replace);
-
-        Rule pop;
-        pop.q1 = replacedState;
-        pop.phi = 0;
-        pop.q2 = popTarget;
-        rpds.addRule(pop);
-
-        RA input(1);
-        for (const int state : {source, replacedState, popTarget}) {
-            input.addInitialState(state);
-        }
-        input.addFinalState(finalState);
-        input.addPhi(0, allEqual);
-        input.addTransition({source, 0, finalState});
+        const FileTestInput test = loadTestInput("delta_post_late_first");
+        const RA& input = test.ra;
 
         SaturationTrace trace;
-        const RA result = Algorithm().postStar(rpds, input, &trace);
+        const RA result = runPostTest(test, &trace);
         const std::map<int, std::string> names = {
             {source, "source"}, {replacedState, "replaced"},
             {popTarget, "pop-target"}, {finalState, "final"}
@@ -1711,14 +1407,137 @@ void testDifferentialSaturationWorklists() {
     }
 }
 
+void testThesisEncodingIO() {
+    // 卒論の最小例を独立した整数列で確認し、読み込み→保存→読み込みでも
+    // 状態・規則・同値関係を失わないことを検証する。
+    const Parser parser;
+    const FileTestInput test = loadTestInput("pre_pop");
+    const auto directory = testOutputPath("thesis_encoding_io");
+    require(test.rpds.getPhi(1) == Phi::fromClasses(1, {{0, 1, 2}}),
+            "the encoded cycle 2 3 1 must mean all three symbols are equal");
+    require(test.rpds.rules.at(0).gamma.empty(),
+            "the encoded registers 0 0 must mean pop");
+
+    const auto rpdsPath = directory / "rpds.txt";
+    const auto raPath = directory / "ra.txt";
+    parser.saveRPDS(test.rpds, rpdsPath);
+    saveAndCheckRA(test.ra, raPath);
+    auto readText = [](const std::filesystem::path& path) {
+        std::ifstream stream(path);
+        require(static_cast<bool>(stream), "cannot read encoded output for verification");
+        return std::string(std::istreambuf_iterator<char>(stream),
+                           std::istreambuf_iterator<char>());
+    };
+    require(readText(rpdsPath) ==
+                "number of registers:\n1\n\nP:\n0 1\n\nDelta:\n0 1 1 0 0\n\nPhi:\n1 2 3 1\n",
+            "RPDS writer does not match the thesis encoding");
+    require(readText(raPath) ==
+                "number of registers:\n1\n\nQ:\n0 1 2\n\nP:\n0 1\n\nF:\n2\n\nDelta:\n1 1 2\n\nPhi:\n1 2 3 1\n",
+            "RA writer must use P and the thesis Phi encoding without unused extensions");
+
+    // 旧形式のI:やindex base指定も引き続き読み込めることを確認する。
+    const RA legacyRA = parser.loadRA(testDataPath("../sample_post_ra.txt"));
+    require(legacyRA.initialStates == std::set<int>({0, 1, 2}),
+            "legacy I header is no longer accepted");
+    saveAndCheckRA(legacyRA, directory / "legacy_converted.ra.txt");
+    const RPDS legacyRPDS = parser.loadRPDS(testDataPath("../sample.txt"));
+    parser.saveRPDS(legacyRPDS, directory / "legacy_converted.rpds.txt");
+    const RPDS restored = parser.loadRPDS(directory / "legacy_converted.rpds.txt");
+    require(legacyRPDS.k == restored.k && legacyRPDS.states == restored.states
+                && legacyRPDS.rules.size() == restored.rules.size(),
+            "RPDS round trip changed its register count, states or rule count");
+    for (std::size_t i = 0; i < restored.rules.size(); ++i) {
+        const Rule& before = legacyRPDS.rules[i];
+        const Rule& after = restored.rules[i];
+        require(before.q1 == after.q1 && before.q2 == after.q2
+                    && before.gamma == after.gamma
+                    && legacyRPDS.getPhi(before.phi) == restored.getPhi(after.phi),
+                "renumbering the encoded Phi IDs changed an RPDS rule");
+    }
+    int phiId = 1;
+    for (const auto& entry : restored.phis) {
+        require(entry.first == phiId++, "saved Phi IDs must be consecutive from one");
+    }
+
+    bool missingRejected = false;
+    try {
+        (void)parser.loadRPDS(testDataPath("missing-case/rpds.txt"));
+    } catch (const std::runtime_error&) {
+        missingRejected = true;
+    }
+    require(missingRejected, "missing input must fail instead of using built-in values");
+    std::cout << "\n[Thesis encoding verified: cycles, P, Phi numbering, legacy input, round trips]\n";
+}
+
 struct TestCase {
     const char* name;
     void (*run)();
 };
 
+#ifdef RPDS_WITH_CUDD
+std::set<std::string> guardKeys(const std::vector<Phi>& guards) {
+    std::set<std::string> keys;
+    for (const Phi& guard : guards) {
+        keys.insert(guard.key());
+    }
+    return keys;
+}
+
+void testBDDCompositions() {
+    const std::size_t bellCounts[] = {1, 5, 52}; // B_1, B_3, B_5
+    for (int k = 0; k <= 2; ++k) {
+        const auto guards = Phi::enumerateAllPhi(k);
+        require(guardKeys(guards).size() == bellCounts[k] && guards.size() == bellCounts[k],
+                "incomplete guard enumeration for k=" + std::to_string(k));
+        for (const Phi& first : guards) {
+            for (const Phi& second : guards) {
+                const auto expected = guardKeys(Phi::composePre(first, second));
+                const auto symbolic = composePreBDD(first, second);
+                require(symbolic.size() == expected.size() && guardKeys(symbolic) == expected,
+                        "BDD composition differs for " + first.key() + " and " + second.key());
+            }
+        }
+        std::cout << "k=" << k << ": compared " << guards.size() * guards.size()
+                  << " ordered guard pairs\n";
+    }
+}
+
+void testBDDSaturation() {
+    const Phi equal = Phi::fromClasses(1, {{0, 1, 2}});
+    const RA mixed = runPreTest(loadTestInput("pre_mixed"));
+    require(mixed.delta.size() == 4 && containsTransition(mixed, 3, equal, 4)
+                && containsTransition(mixed, 1, equal, 2) && containsTransition(mixed, 2, equal, 4)
+                && containsTransition(mixed, 0, equal, 4),
+            "push must join the pop and replace results in the mixed example");
+
+    const RA sameRound = runPreTest(loadTestInput("pre_two_new"));
+    require(sameRound.delta.size() == 3 && containsTransition(sameRound, 1, equal, 2)
+                && containsTransition(sameRound, 2, equal, 3)
+                && containsTransition(sameRound, 0, equal, 3),
+            "push must join two pop transitions from the same round");
+
+    // The two second edges have the same endpoints but different guards C.
+    // Rebinding C after the first composition also admits {{0,1,4},{2},{3}}.
+    const RA correlated = runPreTest(loadTestInput("pre_push_two_guards"));
+    require(correlated.delta.size() == 5
+                && containsTransition(correlated, 10, Phi::fromClasses(2, {{0, 1, 4}, {2, 3}}), 99)
+                && containsTransition(correlated, 10, Phi::fromClasses(2, {{0, 1, 3, 4}, {2}}), 99),
+            "both halves of a push must test the same second-edge guard");
+
+    const RA noRegisters = runPreTest(loadTestInput("pre_zero_registers"));
+    require(noRegisters.delta.size() == 1
+                && containsTransition(noRegisters, 42, Phi::fromClasses(0, {{0}}), 42),
+            "k=0 and a single state must restore the unique guard and state ID");
+}
+#endif
+
 const std::vector<TestCase>& allTestCases() {
     static const std::vector<TestCase> cases = {
         {"paper_compositions", &testPaperCompositions},
+#ifdef RPDS_WITH_CUDD
+        {"bdd_compositions", &testBDDCompositions},
+        {"bdd_saturation", &testBDDSaturation},
+#endif
         {"pre_pop", &testPrePop},
         {"pre_replace_push", &testPreReplaceAndPush},
         {"post_replace_pop", &testPostReplaceAndPopAcceptance},
@@ -1729,7 +1548,8 @@ const std::vector<TestCase>& allTestCases() {
         {"k3_multi_round_replace", &testNewK3MultiRoundReplaceCase},
         {"k3_chain_before_fix", &testProposedK3ChainBeforeFix},
         {"k3_chain_after_fix", &testProposedK3ChainAfterFix},
-        {"differential_saturation", &testDifferentialSaturationWorklists}
+        {"differential_saturation", &testDifferentialSaturationWorklists},
+        {"thesis_encoding_io", &testThesisEncodingIO}
     };
     return cases;
 }

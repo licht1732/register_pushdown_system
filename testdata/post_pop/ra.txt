@@ -1,0 +1,21 @@
+# post_pop
+# States: 0=p, 1=q, 2=final.
+# Phi symbols: x1..xk, x'1..x'k, top. Successors and registers are one-based.
+
+number of registers:
+1
+
+Q:
+0 1 2
+
+P:
+0 1
+
+F:
+2
+
+Delta:
+0 1 2
+
+Phi:
+1 2 1 3
