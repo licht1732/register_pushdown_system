@@ -139,6 +139,24 @@ k=2のとき、これは「状態4で、x1=x2なら受理する」という意�
 
 ## ケースの対応表
 
+性能比較では、同じ系列の入力を増やした回数と、異なる種類の入力を区別します。
+以下は実験2のガード変更系列とは別に、規則のつなぎ方やpushの成立率を変える合成入力です。
+
+| CTest | 入力フォルダ | 比較条件と期待値 |
+|---|---|---|
+| replace_depth | k1_replace_chain / k1_replace_fanin | 同じ16本のreplace、同じガード、同じ最終17遷移。鎖では16段、合流型では16状態から1段で同じ状態に達する |
+| push_selectivity | k2_push_all / k2_push_quarter / k2_push_none | 入力RAは各36遷移。状態がつながる32経路のうち、2個目の値を読める経路が32 / 8 / 0。重複を除いた追加遷移は8 / 8 / 0本 |
+| pop_replace_cycle | k3_pop_replace_cycle | popとreplaceの閉路により既知の遷移が再び得られる。入力1本から最終4本で停止 |
+
+WSLのプロジェクト直下で次のように比較できます。各入力を21回測定し、同じ入力で両実装の結果を照合します。
+
+```bash
+for d in testdata/k1_replace_{chain,fanin} testdata/k2_push_{all,quarter,none} testdata/k3_pop_replace_cycle; do
+    echo "$d"
+    ./build-local/rpds_pre_compare "$d/rpds.txt" "$d/ra.txt" 21 || break
+done
+```
+
 | CTestの名前 | 入力フォルダ |
 |---|---|
 | pre_pop | pre_pop |
@@ -147,6 +165,7 @@ k=2のとき、これは「状態4で、x1=x2なら受理する」という意�
 | post_paper_example | post_paper_example |
 | thesis_experiment1 | thesis_experiment1 |
 | thesis_experiment2 | thesis_experiment2 |
+| k5_guard_variants | k5_guard_free0 / k5_guard_free1 / k5_guard_free2 / k5_guard_free3 |
 | k3_multi_round_replace | k3_multi_round_replace |
 | k3_chain_before_fix | k3_chain_before_fix / k3_chain_partial_fix |
 | k3_chain_after_fix | k3_chain_after_fix |
@@ -163,6 +182,32 @@ CUDDを有効にしたビルドでは、各pre\*テストで明示版とBDD版�
 `k3_partition_enumeration` は同名フォルダの `ra.txt` からkを取得します。
 これらの出力はQ/P/F/Deltaが空のRAファイルのPhi表に保存します。
 `thesis_encoding_io` は形式・ID再採番・旧入力互換性を確認する追加テストです。
+
+## 実験2と同じ遷移構造でガードの数を比較する
+
+`k5_guard_free0` から `k5_guard_free3` はすべてレジスタ5個、RPDS規則2本、入力RA遷移2本です。
+pushとその直後に読むRA遷移で、末尾の `f` 個のレジスタを、そのステップの入力レジスタのどれとも異なる値に更新します。
+同じステップで更新された値は互いに異なります。ほかのレジスタは値を保ちます。
+2段階を通すと、更新対象の最後の値が最初のどの値と一致するかに複数の可能性があります。
+たとえば `f=1` なら、5番目のレジスタが元の値に戻る場合と別の値になる場合の2通りです。
+
+| フォルダ | 更新対象の個数 | 0→4のガード数 | 1→4のガード数 | 最終RA遷移数（入力2本込み） |
+|---|---:|---:|---:|---:|
+| k5_guard_free0 | 0 | 1 | 1 | 4 |
+| k5_guard_free1 | 1 | 2 | 2 | 6 |
+| k5_guard_free2 | 2 | 7 | 7 | 16 |
+| k5_guard_free3 | 3 | 34 | 34 | 70 |
+
+たとえば更新対象が2個なら、最初と最後で一致する組が0個のとき1通り、1個のとき4通り、2個のとき2通りです。
+表の件数は重複を取り除いた出力ガード数です。WSLのプロジェクト直下から次のコマンドで、両実装の結果を照合しながら実行時間を比較できます。
+
+```bash
+for f in 0 1 2 3; do
+    d="testdata/k5_guard_free$f"
+    echo "$d"
+    ./build-local/rpds_pre_compare "$d/rpds.txt" "$d/ra.txt" 21 || break
+done
+```
 
 ## WSLで実行する
 

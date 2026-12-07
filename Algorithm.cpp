@@ -193,11 +193,14 @@ RA Algorithm::preStar(
     return preStar(rpds, input, true, trace);
 }
 
-RA Algorithm::preStar(
+namespace {
+
+template<bool retainOccurrences>
+RA preStarImpl(
     const RPDS& rpds,
     const RA& input,
     bool requireNoIncomingInitialTransitions,
-    SaturationTrace* trace) const {
+    SaturationTrace* trace) {
 
     validateInputs(rpds, input, requireNoIncomingInitialTransitions);
     initializeTrace(trace, input);
@@ -205,6 +208,10 @@ RA Algorithm::preStar(
     // Algorithm 1, Line 1: A0 := A。
     // 入力RAを直接変更せず、コピーへ新しい遷移を追加していく。
     RA answer = input;
+    std::vector<RATransition> occurrences;
+    if constexpr (retainOccurrences) {
+        occurrences = input.delta;
+    }
     CompositionCache cache;
 
     TransitionIndex transitionIndex(answer);
@@ -291,6 +298,11 @@ RA Algorithm::preStar(
     }
 
     auto insertAndSchedule = [&](int from, const Phi& phi, int to) {
+        // Only the untimed output run records candidates before insertion.
+        // The timed specialization compiles without this recording code.
+        if constexpr (retainOccurrences) {
+            occurrences.push_back({from, answer.addPhi(phi), to});
+        }
         const std::optional<std::size_t> inserted = transitionIndex.insert(from, phi, to);
         if (inserted.has_value()) {
             scheduleDependenciesOfTransition(*inserted);
@@ -387,7 +399,29 @@ RA Algorithm::preStar(
             answer);
     }
 
+    if constexpr (retainOccurrences) {
+        answer.delta = std::move(occurrences);
+    }
     return answer;
+}
+
+} // namespace
+
+RA Algorithm::preStar(
+    const RPDS& rpds,
+    const RA& input,
+    bool requireNoIncomingInitialTransitions,
+    SaturationTrace* trace) const {
+
+    return preStarImpl<false>(rpds, input, requireNoIncomingInitialTransitions, trace);
+}
+
+RA Algorithm::preStarWithOccurrences(
+    const RPDS& rpds,
+    const RA& input,
+    bool requireNoIncomingInitialTransitions) const {
+
+    return preStarImpl<true>(rpds, input, requireNoIncomingInitialTransitions, nullptr);
 }
 
 RA Algorithm::postStar(

@@ -47,6 +47,14 @@ public:
         bool requireNoIncomingInitialTransitions,
         SaturationTrace* trace = nullptr) const;
 
+    // 出力用の再実行。入力遷移と、逐次版が生成した候補を重複込みで残す。
+    // 作業項目は通常版と同じ一意な遷移で管理し、循環があっても停止する。
+    // ベンチマークの計測がすべて終わってから呼び出す。
+    RA preStarWithOccurrences(
+        const RPDS& rpds,
+        const RA& input,
+        bool requireNoIncomingInitialTransitions = true) const;
+
     // IEICE論文 Algorithm 2:
     // 入力RAが受理する集合 C から post*(C) を受理するRAを構成する。
     RA postStar(

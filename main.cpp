@@ -1,4 +1,5 @@
 #include "Algorithm.h"
+#include "ThesisCandidates.h"
 #include "parser.h"
 #ifdef RPDS_WITH_CUDD
 #include "PreStarBDD.h"
@@ -15,6 +16,8 @@ void printUsage(const char* program) {
     std::cerr
         << "Usage: " << program << " MODE [--allow-incoming-initial] <rpds.txt> <ra.txt> [output-ra.txt]\n"
         << "  pre  : construct an RA for pre*(L(A)) (thesis Algorithm 1)\n"
+        << "  pre-with-duplicates : save explicit pre* candidates including duplicates\n"
+        << "  pre-thesis-candidates : reproduce Experiment 2 candidate counts with duplicates\n"
 #ifdef RPDS_WITH_CUDD
         << "  pre-bdd : compute pre*(L(A)) using CUDD\n"
 #endif
@@ -25,6 +28,12 @@ void printUsage(const char* program) {
 RA saturate(const std::string& mode, const RPDS& rpds, const RA& input, bool strict) {
     if (mode == "pre") {
         return Algorithm{}.preStar(rpds, input, strict);
+    }
+    if (mode == "pre-with-duplicates") {
+        return Algorithm{}.preStarWithOccurrences(rpds, input, strict);
+    }
+    if (mode == "pre-thesis-candidates") {
+        return reconstructThesisExperiment2Candidates(rpds, input);
     }
 #ifdef RPDS_WITH_CUDD
     if (mode == "pre-bdd") {
@@ -45,7 +54,7 @@ int main(int argc, char* argv[]) {
         }
 
         const std::string mode = argv[1];
-        bool preMode = mode == "pre";
+        bool preMode = mode == "pre" || mode == "pre-with-duplicates" || mode == "pre-thesis-candidates";
 #ifdef RPDS_WITH_CUDD
         preMode = preMode || mode == "pre-bdd";
 #endif

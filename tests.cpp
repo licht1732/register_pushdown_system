@@ -1,8 +1,10 @@
 #include "Algorithm.h"
 #include "Phi.h"
 #include "parser.h"
+#include "ThesisCandidates.h"
 #ifdef RPDS_WITH_CUDD
 #include "PreStarBDD.h"
+#include "PreStarOutput.h"
 #endif
 
 #include <algorithm>
@@ -13,6 +15,7 @@
 #include <iterator>
 #include <map>
 #include <set>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -245,6 +248,58 @@ void saveAndCheckRA(const RA& automaton, const std::filesystem::path& path) {
     parser.saveRA(automaton, path);
     requireSameRA(automaton, parser.loadRA(path), "encoded RA round trip");
 }
+
+void requireSameTransitionSequence(
+    const RA& expectedGuards,
+    const std::vector<RATransition>& expected,
+    const RA& actualGuards,
+    const std::vector<RATransition>& actual,
+    const std::string& context) {
+
+    require(expected.size() == actual.size(), context + ": occurrence counts differ");
+    for (std::size_t index = 0; index < expected.size(); ++index) {
+        const RATransition& before = expected[index];
+        const RATransition& after = actual[index];
+        require(before.from == after.from && before.to == after.to
+                    && expectedGuards.getPhi(before.phi) == actualGuards.getPhi(after.phi),
+                context + ": occurrence " + std::to_string(index) + " differs");
+    }
+}
+
+#ifdef RPDS_WITH_CUDD
+// loadRA normalizes Delta to a set. Inspect the text to test occurrence order
+// and multiplicities while using the loaded Phi table to interpret local IDs.
+std::vector<RATransition> readEncodedTransitionRows(const std::filesystem::path& path) {
+    std::ifstream stream(path);
+    require(static_cast<bool>(stream), "cannot read encoded transition rows");
+    std::vector<RATransition> rows;
+    std::string line;
+    bool inDelta = false;
+    while (std::getline(stream, line)) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (line == "Delta:") {
+            inDelta = true;
+            continue;
+        }
+        if (line.find(':') != std::string::npos) {
+            inDelta = false;
+        }
+        if (!inDelta || line.empty() || line.front() == '#') {
+            continue;
+        }
+        RATransition transition;
+        std::istringstream row(line);
+        require(static_cast<bool>(row >> transition.from >> transition.phi >> transition.to),
+                "malformed serialized transition");
+        std::string extra;
+        require(!(row >> extra), "extra field in serialized transition");
+        rows.push_back(transition);
+    }
+    return rows;
+}
+#endif
 
 // 結果全体と追加差分を、どちらも再読み込み可能な卒論形式で保存する。
 // added.ra.txtのFは空（Fは飽和中に増えない）。Accは新規条件だけを保存する。
@@ -642,6 +697,94 @@ void testPaperCompositions() {
             "the thesis Comp example is missing its second result");
 }
 
+void testReplaceDepth() {
+    for (const std::string shape : {"chain", "fanin"}) {
+        const auto test = loadTestInput("k1_replace_" + shape);
+        require(test.rpds.rules.size() == 16 && test.ra.delta.size() == 1,
+                test.name + ": expected 16 replace rules and one seed edge");
+        for (const auto& rule : test.rpds.rules) {
+            require(rule.q2 == (shape == "chain" ? rule.q1 + 1 : 16),
+                    test.name + ": unexpected replace target");
+        }
+        const RA result = runPreTest(test);
+        require(result.delta.size() == 17, test.name + ": expected 17 transitions");
+        for (int from = 0; from <= 16; ++from) {
+            require(containsTransition(result, from, test.ra.getPhi(1), 17),
+                    test.name + ": missing transition to the final state");
+        }
+    }
+}
+
+void testPushSelectivity() {
+    for (const auto& [name, matchingPaths] : std::map<std::string, int>{
+             {"k2_push_all", 32}, {"k2_push_quarter", 8}, {"k2_push_none", 0}}) {
+        const auto test = loadTestInput(name);
+        // All first edges read x1 and preserve both registers. A path matches
+        // exactly when the second edge can read x2 as its stack top.
+        int paths = 0, matches = 0;
+        for (const auto& first : test.ra.delta) {
+            if (first.from != 1) continue;
+            for (const auto& second : test.ra.delta) {
+                if (second.from != first.to) continue;
+                ++paths;
+                const Phi& guard = test.ra.getPhi(second.phi);
+                if (guard.sameClass(1, guard.topIndex())) ++matches;
+            }
+        }
+        require(test.ra.delta.size() == 36 && paths == 32 && matches == matchingPaths,
+                name + ": unexpected number of input edges or matching two-edge paths");
+        const RA result = runPreTest(test);
+        const bool productive = matches > 0;
+        require(result.delta.size() == test.ra.delta.size() + (productive ? 8U : 0U),
+                name + ": unexpected total number of transitions");
+        for (int to = 6; to <= 13; ++to) {
+            require(containsTransition(result, 0, test.rpds.getPhi(1), to) == productive,
+                    name + ": unexpected push result");
+        }
+    }
+}
+
+void testPopReplaceCycle() {
+    const auto test = loadTestInput("k3_pop_replace_cycle");
+    const RA result = runPreTest(test);
+    require(result.delta.size() == 4, test.name + ": expected four distinct transitions");
+    for (int from : {0, 1}) {
+        for (int to : {0, 2}) {
+            require(containsTransition(result, from, test.ra.getPhi(1), to),
+                    test.name + ": missing transition at the fixed point");
+        }
+    }
+}
+
+void testPreOccurrences() {
+    const FileTestInput test = loadTestInput("k3_pop_replace_cycle");
+    const RA original = test.ra;
+    const RA ordinary = Algorithm{}.preStar(test.rpds, test.ra);
+    const RA recorded = Algorithm{}.preStarWithOccurrences(test.rpds, test.ra);
+    const int phi = test.ra.delta.front().phi;
+    const std::vector<RATransition> expected = {
+        {1, phi, 2}, {1, phi, 0}, {0, phi, 2},
+        {0, phi, 0}, {1, phi, 2}, {1, phi, 0}
+    };
+    requireSameTransitionSequence(test.ra, expected, recorded, recorded.delta,
+                                  "cyclic generation sequence");
+    RA distinct = recorded;
+    distinct.delta.clear();
+    for (const RATransition& edge : recorded.delta) distinct.addTransition(edge);
+    requireSameRA(ordinary, distinct, "recorded cyclic saturation");
+    const RA repeated = Algorithm{}.preStarWithOccurrences(test.rpds, test.ra);
+    requireSameTransitionSequence(recorded, recorded.delta, repeated, repeated.delta,
+                                  "repeated occurrence order");
+    requireSameRA(ordinary, Algorithm{}.preStar(test.rpds, test.ra), "run after recording");
+    requireSameRA(original, test.ra, "occurrence recording changed its input");
+
+    const FileTestInput rejected = loadTestInput("k2_push_none");
+    const RA noCandidates = Algorithm{}.preStarWithOccurrences(rejected.rpds, rejected.ra);
+    requireSameRA(rejected.ra, noCandidates, "invalid push paths generated candidates");
+    requireSameTransitionSequence(rejected.ra, rejected.ra.delta, noCandidates, noCandidates.delta,
+                                  "input sequence without matching rules");
+}
+
 void testPrePop() {
     // 卒論 Algorithm 1, pop分岐が (p,phi0)->q を追加することを検証する。
     const FileTestInput test = loadTestInput("pre_pop");
@@ -1013,8 +1156,80 @@ void testThesisK5Experiment2() {
     require(phiNew2Occurrences.size() == 10348U,
             "the filtered p1 candidates must produce 10,348 p2 candidate occurrences");
 
+    RA expectedCandidates = input;
+    for (const Phi& phi : paperPhiNew1Occurrences) {
+        expectedCandidates.delta.push_back({p1, expectedCandidates.addPhi(phi), q3});
+    }
+    for (const Phi& phi : paperPhiNew2Occurrences) {
+        expectedCandidates.delta.push_back({p2, expectedCandidates.addPhi(phi), q3});
+    }
+    const RA candidates = reconstructThesisExperiment2Candidates(rpds, input);
+    requireSameRA(expectedCandidates, candidates, "thesis candidate metadata and guards");
+    requireSameTransitionSequence(expectedCandidates, expectedCandidates.delta,
+                                  candidates, candidates.delta, "thesis candidate sequence");
+    require(candidates.delta.size() == 19375U
+                && countTransitionsBetween(candidates, p1, q3) == 529U
+                && countTransitionsBetween(candidates, p2, q3) == 18844U,
+            "thesis output must retain every candidate occurrence and both input rows");
+
+    // State and Phi IDs are local identifiers. Reverse the stored input order
+    // as well, so reconstruction must find the push and its two-edge path.
+    const std::map<int, int> stateIds = {{p1, 73}, {p2, 41}, {q1, 199}, {q2, 17}, {q3, 333}};
+    const std::map<int, int> rulePhiIds = {{1, 70}, {2, 3}};
+    const std::map<int, int> inputPhiIds = {{1, 70}, {2, 800}};
+    RPDS renamedRPDS(rpds.k);
+    for (int state : rpds.states) {
+        renamedRPDS.addState(stateIds.at(state));
+    }
+    for (const auto& [id, phi] : rpds.phis) {
+        renamedRPDS.addPhi(rulePhiIds.at(id), phi);
+    }
+    for (auto rule = rpds.rules.rbegin(); rule != rpds.rules.rend(); ++rule) {
+        Rule renamed = *rule;
+        renamed.q1 = stateIds.at(rule->q1);
+        renamed.q2 = stateIds.at(rule->q2);
+        renamed.phi = rulePhiIds.at(rule->phi);
+        renamedRPDS.addRule(renamed);
+    }
+    RA renamedInput(input.k);
+    for (int state : input.states) renamedInput.addState(stateIds.at(state));
+    for (int state : input.initialStates) renamedInput.addInitialState(stateIds.at(state));
+    for (int state : input.finalStates) renamedInput.addFinalState(stateIds.at(state));
+    for (const auto& [id, phi] : input.phis) renamedInput.addPhi(inputPhiIds.at(id), phi);
+    for (auto edge = input.delta.rbegin(); edge != input.delta.rend(); ++edge) {
+        renamedInput.addTransition({stateIds.at(edge->from), inputPhiIds.at(edge->phi), stateIds.at(edge->to)});
+    }
+    renamedInput.addAcceptCondition(stateIds.at(q2), phi3.latter());
+    RA renamedExpected = renamedInput;
+    for (std::size_t i = input.delta.size(); i < expectedCandidates.delta.size(); ++i) {
+        const RATransition& edge = expectedCandidates.delta[i];
+        renamedExpected.delta.push_back({
+            stateIds.at(edge.from), renamedExpected.addPhi(expectedCandidates.getPhi(edge.phi)), stateIds.at(edge.to)});
+    }
+    const RA renamedCandidates = reconstructThesisExperiment2Candidates(renamedRPDS, renamedInput);
+    requireSameRA(renamedExpected, renamedCandidates, "renamed thesis candidates");
+    requireSameTransitionSequence(renamedExpected, renamedExpected.delta,
+                                  renamedCandidates, renamedCandidates.delta, "renamed thesis sequence");
+
     SaturationTrace trace;
     const RA result = runPreTest(test, true, &trace);
+    const RA recorded = Algorithm{}.preStarWithOccurrences(rpds, input);
+    RA expectedOccurrences = input;
+    for (const Phi& phi : phiNew1Occurrences) {
+        expectedOccurrences.delta.push_back({p1, expectedOccurrences.addPhi(phi), q3});
+    }
+    std::set<std::string> visitedFirstGuards;
+    for (const Phi& phi : phiNew1Occurrences) {
+        if (!visitedFirstGuards.insert(phi.key()).second || !phi.sameClass(1, 10)) {
+            continue;
+        }
+        for (const Phi& candidate : Phi::composePre(phi2, phi)) {
+            expectedOccurrences.delta.push_back({p2, expectedOccurrences.addPhi(candidate), q3});
+        }
+    }
+    requireSameRA(expectedOccurrences, recorded, "Experiment 2 recorded candidate metadata");
+    requireSameTransitionSequence(expectedOccurrences, expectedOccurrences.delta, recorded, recorded.delta,
+                                  "Experiment 2 actual candidate sequence");
     const std::map<int, std::string> stateNames = {
         {p1, "p1"}, {p2, "p2"}, {q1, "q1"}, {q2, "q2"}, {q3, "q3"}
     };
@@ -1069,6 +1284,28 @@ void testThesisK5Experiment2() {
             "the thesis Experiment 2 lost the input transition q1--phi3->q2");
     require(containsTransition(result, q2, phi4, q3),
             "the thesis Experiment 2 lost the input transition q2--phi4->q3");
+}
+
+void testK5GuardVariants() {
+    // A final value can equal at most one original value. For f changed
+    // registers the distinct output guards correspond to partial matchings.
+    const std::vector<std::size_t> expectedGuards = {1, 2, 7, 34};
+    for (std::size_t f = 0; f < expectedGuards.size(); ++f) {
+        const auto test = loadTestInput("k5_guard_free" + std::to_string(f));
+        const RA result = runPreTest(test);
+        const auto count = expectedGuards[f];
+        require(result.delta.size() == 2 + 2 * count,
+                test.name + ": unexpected total number of transitions");
+        for (int from : {0, 1}) {
+            require(countTransitionsBetween(result, from, 4) == count,
+                    test.name + ": unexpected number of output guards");
+            // Both extremes are feasible: all changes persist, or all values return.
+            for (int guardId : {1, 2}) {
+                require(containsTransition(result, from, test.rpds.getPhi(guardId), 4),
+                        test.name + ": missing an expected output guard");
+            }
+        }
+    }
 }
 
 void testNewK3MultiRoundReplaceCase() {
@@ -1529,15 +1766,71 @@ void testBDDSaturation() {
                 && containsTransition(noRegisters, 42, Phi::fromClasses(0, {{0}}), 42),
             "k=0 and a single state must restore the unique guard and state ID");
 }
+
+void testPreOutput() {
+    const Parser parser;
+    for (const std::string name :
+         {"k3_pop_replace_cycle", "pre_push_two_guards", "thesis_experiment1", "thesis_experiment2"}) {
+        const FileTestInput test = loadTestInput(name);
+        const bool strict = name != "thesis_experiment1";
+        const RA explicitResult = Algorithm{}.preStar(test.rpds, test.ra, strict);
+        const RA bddResult = preStarBDD(test.rpds, test.ra, strict);
+        const auto directory = testOutputPath("pre_output") / name / "nested" / "results";
+        const bool thesisCandidates = name == "thesis_experiment2";
+        const auto count = savePreStarResults(
+            test.rpds, test.ra, explicitResult, bddResult, strict, directory, thesisCandidates);
+        require(count == (thesisCandidates ? 19375U : 0U), "saved candidate row count is incorrect");
+        for (const std::string filename : {"explicit.ra.txt", "bdd.ra.txt"}) {
+            const auto path = directory / filename;
+            require(std::filesystem::is_regular_file(path), "expected a saved RA file");
+            const RA restored = parser.loadRA(path);
+            requireSameRA(explicitResult, restored, "saved " + name + "/" + filename);
+            const auto rows = readEncodedTransitionRows(path);
+            require(rows.size() == explicitResult.delta.size(),
+                    "saved final RA contains repeated transitions");
+        }
+        const auto repeatedPath = directory / "explicit-with-duplicates.ra.txt";
+        require(std::filesystem::is_regular_file(repeatedPath), "expected a repeated-candidate RA file");
+        const RA repeatedRestored = parser.loadRA(repeatedPath);
+        requireSameRA(explicitResult, repeatedRestored, "recorded candidates semantic round trip");
+        const RA recorded = Algorithm{}.preStarWithOccurrences(test.rpds, test.ra, strict);
+        requireSameTransitionSequence(recorded, recorded.delta, repeatedRestored,
+                                      readEncodedTransitionRows(repeatedPath), "serialized actual candidates");
+        if (thesisCandidates) {
+            const auto path = directory / "explicit-thesis-candidates.ra.txt";
+            const RA restored = parser.loadRA(path);
+            requireSameRA(explicitResult, restored, "thesis candidate semantic round trip");
+            const RA expected = reconstructThesisExperiment2Candidates(test.rpds, test.ra);
+            requireSameTransitionSequence(expected, expected.delta, restored, readEncodedTransitionRows(path),
+                                          "serialized thesis candidate rows");
+        } else {
+            bool rejected = false;
+            try {
+                (void)reconstructThesisExperiment2Candidates(test.rpds, test.ra);
+            } catch (const std::invalid_argument&) {
+                rejected = true;
+            }
+            require(rejected, "thesis reconstruction must reject an unrelated input");
+        }
+        requireSameRA(explicitResult, Algorithm{}.preStar(test.rpds, test.ra, strict),
+                      "explicit result after output");
+        requireSameRA(bddResult, preStarBDD(test.rpds, test.ra, strict), "BDD result after output");
+    }
+}
 #endif
 
 const std::vector<TestCase>& allTestCases() {
     static const std::vector<TestCase> cases = {
         {"paper_compositions", &testPaperCompositions},
+        {"pre_occurrences", &testPreOccurrences},
 #ifdef RPDS_WITH_CUDD
         {"bdd_compositions", &testBDDCompositions},
         {"bdd_saturation", &testBDDSaturation},
+        {"pre_output", &testPreOutput},
 #endif
+        {"replace_depth", &testReplaceDepth},
+        {"push_selectivity", &testPushSelectivity},
+        {"pop_replace_cycle", &testPopReplaceCycle},
         {"pre_pop", &testPrePop},
         {"pre_replace_push", &testPreReplaceAndPush},
         {"post_replace_pop", &testPostReplaceAndPopAcceptance},
@@ -1545,6 +1838,7 @@ const std::vector<TestCase>& allTestCases() {
         {"k3_partition_enumeration", &testK3PartitionEnumerationRegression},
         {"thesis_experiment1", &testThesisK3Experiment1},
         {"thesis_experiment2", &testThesisK5Experiment2},
+        {"k5_guard_variants", &testK5GuardVariants},
         {"k3_multi_round_replace", &testNewK3MultiRoundReplaceCase},
         {"k3_chain_before_fix", &testProposedK3ChainBeforeFix},
         {"k3_chain_after_fix", &testProposedK3ChainAfterFix},
