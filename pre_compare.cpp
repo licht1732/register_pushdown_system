@@ -3,6 +3,7 @@
 #include "PreStarComparison.h"
 #include "PreStarOutput.h"
 #include "parser.h"
+#include "experiments/Diagnostics.h"
 
 #include <algorithm>
 #include <charconv>
@@ -11,6 +12,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -25,18 +27,45 @@ using Clock = std::chrono::steady_clock;
 template<class F>
 double timeCall(RA& result, F run) {
     const auto begin = Clock::now();
-    result = run();
-    return std::chrono::duration<double, std::milli>(Clock::now() - begin).count();
+    RA returned = run();
+    const auto end = Clock::now();
+    result = std::move(returned);
+    return std::chrono::duration<double, std::milli>(end - begin).count();
 }
 
 struct Sample {
-    double explicitMs = 0;
-    double bddMs = 0;
-    BDDMetrics phases{};
+    double explicitTotalMs = 0;
+    ExplicitMetrics explicitPhases;
+    double bddTotalMs = 0;
+    BDDMetrics bddPhases;
 
-    double outsidePhasesMs() const {
-        return bddMs - phases.initializationMs - phases.saturationMs - phases.restorationMs;
+    double explicitOutsideMs() const {
+        return explicitTotalMs - explicitPhases.initializationMs - explicitPhases.saturationMs;
     }
+
+    double bddOutsideMs() const {
+        // push is already included in saturation.
+        return bddTotalMs - bddPhases.initializationMs - bddPhases.saturationMs - bddPhases.restorationMs;
+    }
+};
+
+// Use the same column definitions for individual samples and statistics.
+struct Metric {
+    const char* name;
+    double (*value)(const Sample&);
+};
+
+constexpr Metric metrics[] = {
+    {"explicit_total_ms", [](const Sample& s) { return s.explicitTotalMs; }},
+    {"explicit_init_ms", [](const Sample& s) { return s.explicitPhases.initializationMs; }},
+    {"explicit_saturation_ms", [](const Sample& s) { return s.explicitPhases.saturationMs; }},
+    {"explicit_outside_phases_ms", [](const Sample& s) { return s.explicitOutsideMs(); }},
+    {"bdd_total_ms", [](const Sample& s) { return s.bddTotalMs; }},
+    {"bdd_init_ms", [](const Sample& s) { return s.bddPhases.initializationMs; }},
+    {"bdd_saturation_ms", [](const Sample& s) { return s.bddPhases.saturationMs; }},
+    {"bdd_restoration_ms", [](const Sample& s) { return s.bddPhases.restorationMs; }},
+    {"bdd_push_ms", [](const Sample& s) { return s.bddPhases.pushMs; }},
+    {"bdd_outside_phases_ms", [](const Sample& s) { return s.bddOutsideMs(); }},
 };
 
 Sample runPair(
@@ -45,10 +74,14 @@ Sample runPair(
     RA explicitRA, bddRA;
     Sample sample;
     auto runExplicit = [&] {
-        sample.explicitMs = timeCall(explicitRA, [&] { return Algorithm{}.preStar(rpds, input, strict); });
+        sample.explicitTotalMs = timeCall(explicitRA, [&] {
+            return Algorithm{}.preStar(rpds, input, strict, nullptr, &sample.explicitPhases);
+        });
     };
     auto runBDD = [&] {
-        sample.bddMs = timeCall(bddRA, [&] { return preStarBDD(rpds, input, strict, &sample.phases); });
+        sample.bddTotalMs = timeCall(bddRA, [&] {
+            return preStarBDD(rpds, input, strict, &sample.bddPhases);
+        });
     };
     if (bddFirst) {
         runBDD();
@@ -65,25 +98,41 @@ Sample runPair(
     return sample;
 }
 
-template<class F>
-void printSummary(std::ostream& output, const char* label, const std::vector<Sample>& samples, F extract) {
+double printSummary(std::ostream& output, const Metric& metric, const std::vector<Sample>& samples) {
     std::vector<double> values;
     for (const Sample& sample : samples) {
-        values.push_back(extract(sample));
+        values.push_back(metric.value(sample));
     }
     std::sort(values.begin(), values.end());
     const auto n = values.size();
     const double median = (values[(n - 1) / 2] + values[n / 2]) / 2;
-    output << label << ',' << median << ',' << values.front() << ',' << values.back() << '\n';
+    output << metric.name << ',' << median << ',' << values.front() << ',' << values.back() << '\n';
+    return median;
+}
+
+void printComparison(std::ostream& output, const std::string& phase,
+                     const std::map<std::string, double>& medians) {
+    const double explicitMedian = medians.at("explicit_" + phase + "_ms");
+    const double bddMedian = medians.at("bdd_" + phase + "_ms");
+    output << "explicit_" << phase << "_median_ms=" << explicitMedian << '\n'
+           << "bdd_" << phase << "_median_ms=" << bddMedian << '\n'
+           << phase << "_speedup=";
+    if (bddMedian == 0) {
+        output << "N/A\n";
+    } else {
+        output << explicitMedian / bddMedian << '\n';
+    }
 }
 
 std::string timingReport(
     const std::vector<Sample>& samples, const std::vector<std::string>& arguments,
-    bool relaxed, std::size_t inputSize, std::size_t finalSize) {
+    bool relaxed, const RA& input, std::size_t finalSize) {
 
     std::ostringstream output;
-    output << "RPDS: " << std::filesystem::absolute(arguments[0]).lexically_normal().string() << '\n'
+    output << "[Experiment Information]\n"
+           << "RPDS: " << std::filesystem::absolute(arguments[0]).lexically_normal().string() << '\n'
            << "Input RA: " << std::filesystem::absolute(arguments[1]).lexically_normal().string() << '\n'
+           << "Registers: " << input.k << '\n'
            << "Validation: " << (relaxed ? "allow incoming initial transitions" : "strict") << '\n'
            << "Measured repetitions: " << samples.size() << '\n'
            << "Warm-up: 1 run per implementation (excluded)\n"
@@ -91,28 +140,34 @@ std::string timingReport(
            << "Unit: milliseconds, elapsed time measured with steady_clock\n"
            << "Timed: algorithm call through return of the explicit result RA\n"
            << "Excluded: file I/O, result comparison, duplicate-candidate reconstruction\n"
-           << "push_ms is included in saturation_ms; outside_phases_ms includes cleanup\n"
+           << "Explicit saturation: initial transition scheduling through worklist exhaustion, including RA insertion\n"
+           << "BDD saturation: pop union through fixed point, including bdd_push_ms\n"
+           << "Outside phases: total minus initialization, saturation and any restoration, including cleanup\n"
+           << "Speedup: explicit median / BDD median (>1 favors BDD, <1 favors explicit, N/A for zero denominator)\n"
            << "MATCH (from, Phi::key(), to), state sets and acceptance; "
-           << "input=" << inputSize << ", final=" << finalSize
-           << ", rounds=" << samples.back().phases.rounds
-           << ", peak_nodes=" << samples.back().phases.peakNodes << '\n'
-           << "run,explicit_ms,bdd_ms,init_ms,saturation_ms,restoration_ms,push_ms,outside_phases_ms\n"
-           << std::fixed << std::setprecision(6);
-    for (std::size_t i = 0; i < samples.size(); ++i) {
-        const Sample& sample = samples[i];
-        output << i + 1 << ',' << sample.explicitMs << ',' << sample.bddMs << ','
-               << sample.phases.initializationMs << ',' << sample.phases.saturationMs << ','
-               << sample.phases.restorationMs << ',' << sample.phases.pushMs << ','
-               << sample.outsidePhasesMs() << '\n';
+           << "input=" << input.delta.size() << ", final=" << finalSize
+           << ", rounds=" << samples.back().bddPhases.rounds
+           << ", peak_nodes=" << samples.back().bddPhases.peakNodes << "\n\n"
+           << "[Individual Measurements]\nrun";
+    for (const Metric& metric : metrics) {
+        output << ',' << metric.name;
     }
-    output << "metric,median_ms,min_ms,max_ms\n";
-    printSummary(output, "explicit", samples, [](const Sample& s) { return s.explicitMs; });
-    printSummary(output, "bdd", samples, [](const Sample& s) { return s.bddMs; });
-    printSummary(output, "init", samples, [](const Sample& s) { return s.phases.initializationMs; });
-    printSummary(output, "saturation", samples, [](const Sample& s) { return s.phases.saturationMs; });
-    printSummary(output, "restoration", samples, [](const Sample& s) { return s.phases.restorationMs; });
-    printSummary(output, "push", samples, [](const Sample& s) { return s.phases.pushMs; });
-    printSummary(output, "outside_phases", samples, [](const Sample& s) { return s.outsidePhasesMs(); });
+    output << '\n' << std::fixed << std::setprecision(9);
+    for (std::size_t i = 0; i < samples.size(); ++i) {
+        output << i + 1;
+        for (const Metric& metric : metrics) {
+            output << ',' << metric.value(samples[i]);
+        }
+        output << '\n';
+    }
+    output << "\n[Statistical Summary]\nmetric,median_ms,min_ms,max_ms\n";
+    std::map<std::string, double> medians;
+    for (const Metric& metric : metrics) {
+        medians.emplace(metric.name, printSummary(output, metric, samples));
+    }
+    output << "\n[Performance Comparison]\n";
+    printComparison(output, "saturation", medians);
+    printComparison(output, "total", medians);
     return output.str();
 }
 
@@ -136,12 +191,15 @@ int main(int argc, char* argv[]) {
     try {
         bool relaxed = false;
         bool thesisCandidates = false;
+        bool diagnostics = false;
         std::filesystem::path outputDirectory;
         std::vector<std::string> arguments;
         for (int i = 1; i < argc; ++i) {
             const std::string argument = argv[i];
             if (argument == "--allow-incoming-initial") {
                 relaxed = true;
+            } else if (argument == "--diagnostics") {
+                diagnostics = true;
             } else if (argument == "--thesis-candidates") {
                 thesisCandidates = true;
             } else if (argument == "--output-dir") {
@@ -157,7 +215,7 @@ int main(int argc, char* argv[]) {
         }
         if (arguments.size() < 2 || arguments.size() > 3) {
             std::cerr << "Usage: rpds_pre_compare [--allow-incoming-initial] RPDS RA [repetitions]"
-                         " [--output-dir DIRECTORY] [--thesis-candidates]\n";
+                         " [--output-dir DIRECTORY] [--thesis-candidates] [--diagnostics]\n";
             return 2;
         }
         int repetitions = 9;
@@ -187,11 +245,18 @@ int main(int argc, char* argv[]) {
             samples.push_back(runPair(rpds, input, !relaxed, i % 2 != 0, finalSize,
                 lastRun ? &finalExplicit : nullptr, lastRun ? &finalBDD : nullptr));
         }
-        const std::string report = timingReport(samples, arguments, relaxed, input.delta.size(), finalSize);
+        const std::string report = timingReport(samples, arguments, relaxed, input, finalSize);
         std::cout << report;
         // All repetitions are complete. Reconstructing candidates, serialization,
         // and disk writes are outside every benchmark interval.
         saveTimingReport(report, outputDirectory);
+        if (diagnostics) {
+            const bool shortPhase = std::any_of(samples.begin(), samples.end(), [](const Sample& s) {
+                return std::min(s.explicitPhases.saturationMs, s.bddPhases.saturationMs) < 0.002;
+            });
+            experiments::saveDiagnostics(outputDirectory, rpds, input, !relaxed,
+                finalExplicit, samples.back().bddPhases, shortPhase);
+        }
         std::cout << "Wrote " << (outputDirectory / "timing.txt").string() << '\n';
         const auto occurrences = savePreStarResults(
             rpds, input, finalExplicit, finalBDD, !relaxed, outputDirectory, thesisCandidates);

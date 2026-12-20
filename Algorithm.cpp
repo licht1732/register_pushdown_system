@@ -2,6 +2,7 @@
 #include "SaturationValidation.h"
 
 #include <algorithm>
+#include <chrono>
 #include <deque>
 #include <map>
 #include <optional>
@@ -195,13 +196,17 @@ RA Algorithm::preStar(
 
 namespace {
 
-template<bool retainOccurrences>
+template<bool retainOccurrences, bool collectDetails = false>
 RA preStarImpl(
     const RPDS& rpds,
     const RA& input,
     bool requireNoIncomingInitialTransitions,
-    SaturationTrace* trace) {
+    SaturationTrace* trace,
+    ExplicitMetrics* metrics,
+    ExplicitDetails* details = nullptr) {
 
+    using Clock = std::chrono::steady_clock;
+    const auto start = metrics ? Clock::now() : Clock::time_point{};
     validateInputs(rpds, input, requireNoIncomingInitialTransitions);
     initializeTrace(trace, input);
 
@@ -213,6 +218,10 @@ RA preStarImpl(
         occurrences = input.delta;
     }
     CompositionCache cache;
+    auto composePre = [&](const Phi& first, const Phi& second) -> const std::vector<Phi>& {
+        if constexpr (collectDetails) ++details->compositionRequests;
+        return cachedComposition(cache, "pre", first, second, &Phi::composePre);
+    };
 
     TransitionIndex transitionIndex(answer);
     setInitialTraceCounts(trace, answer);
@@ -290,7 +299,9 @@ RA preStarImpl(
         }
     };
 
-    // δ0から成立する作業項目を一度だけ登録する。
+    // 規則の索引と前提不要のpopのキュー登録までが準備。
+    // δ0からの作業項目の生成と、popを含む規則の適用は飽和時間に含める。
+    const auto initialized = metrics ? Clock::now() : Clock::time_point{};
     for (std::size_t transitionNumber = 0;
          transitionNumber < answer.delta.size();
          ++transitionNumber) {
@@ -298,6 +309,7 @@ RA preStarImpl(
     }
 
     auto insertAndSchedule = [&](int from, const Phi& phi, int to) {
+        if constexpr (collectDetails) ++details->candidates;
         // Only the untimed output run records candidates before insertion.
         // The timed specialization compiles without this recording code.
         if constexpr (retainOccurrences) {
@@ -313,6 +325,7 @@ RA preStarImpl(
     // 1項目の処理中に得たδnewはRAへunionされ、その依存項目は現在の項目が
     // 終わった後に処理されるため、Algorithm 1のh→h+1に対応する。
     while (!pending.empty()) {
+        if constexpr (collectDetails) details->pendingSizes.push_back(pending.size());
         const PreWorkItem item = pending.front();
         pending.pop_front();
         if (trace != nullptr) {
@@ -326,6 +339,7 @@ RA preStarImpl(
         std::vector<std::size_t> premises;
 
         if (item.kind == RuleKind::Pop) {
+            if constexpr (collectDetails) ++details->matchedWorkItems;
             // Algorithm 1, Lines 10-11: δnew = {(p,phi0)->q}。
             insertAndSchedule(rule.q1, phi0, rule.q2);
         } else if (item.kind == RuleKind::Replace) {
@@ -337,8 +351,8 @@ RA preStarImpl(
             // Algorithm 1, Lines 7-9 と Definition 3.5。
             if (linkedForPre(phi0, phi1)
                 && phi1.sameClass(pushedRegister, phi1.topIndex())) {
-                const auto& composed = cachedComposition(
-                    cache, "pre", phi0, phi1, &Phi::composePre);
+                if constexpr (collectDetails) ++details->matchedWorkItems;
+                const auto& composed = composePre(phi0, phi1);
                 for (const Phi& phi : composed) {
                     insertAndSchedule(rule.q1, phi, firstTransition.to);
                 }
@@ -365,8 +379,8 @@ RA preStarImpl(
             }
 
             if (pushCondition) {
-                const auto& firstComposition = cachedComposition(
-                    cache, "pre", phi1, phi2, &Phi::composePre);
+                if constexpr (collectDetails) ++details->matchedWorkItems;
+                const auto& firstComposition = composePre(phi1, phi2);
                 for (const Phi& phi12 : firstComposition) {
                     bool phiNewCondition = true;
                     for (int i = 0; i < rpds.k; ++i) {
@@ -380,8 +394,7 @@ RA preStarImpl(
                         continue;
                     }
 
-                    const auto& finalComposition = cachedComposition(
-                        cache, "pre", phi0, phi12, &Phi::composePre);
+                    const auto& finalComposition = composePre(phi0, phi12);
                     for (const Phi& phi : finalComposition) {
                         insertAndSchedule(rule.q1, phi, secondTransition.to);
                     }
@@ -399,8 +412,20 @@ RA preStarImpl(
             answer);
     }
 
+    if (metrics) {
+        const auto saturated = Clock::now();
+        using Milliseconds = std::chrono::duration<double, std::milli>;
+        metrics->initializationMs = Milliseconds(initialized - start).count();
+        metrics->saturationMs = Milliseconds(saturated - initialized).count();
+    }
     if constexpr (retainOccurrences) {
         answer.delta = std::move(occurrences);
+    }
+    if constexpr (collectDetails) {
+        // pre* ごとに空から始まり、ミスのたびに1件登録し削除しない。
+        // 空の合成結果をキャッシュする場合も1ミスとして数える。
+        details->cacheMisses = cache.size();
+        details->cacheHits = details->compositionRequests - details->cacheMisses;
     }
     return answer;
 }
@@ -413,7 +438,28 @@ RA Algorithm::preStar(
     bool requireNoIncomingInitialTransitions,
     SaturationTrace* trace) const {
 
-    return preStarImpl<false>(rpds, input, requireNoIncomingInitialTransitions, trace);
+    return preStar(rpds, input, requireNoIncomingInitialTransitions, trace, nullptr);
+}
+
+RA Algorithm::preStar(
+    const RPDS& rpds,
+    const RA& input,
+    bool requireNoIncomingInitialTransitions,
+    SaturationTrace* trace,
+    ExplicitMetrics* metrics) const {
+
+    return preStarImpl<false>(rpds, input, requireNoIncomingInitialTransitions, trace, metrics);
+}
+
+RA Algorithm::preStarDetailed(
+    const RPDS& rpds,
+    const RA& input,
+    bool requireNoIncomingInitialTransitions,
+    ExplicitDetails& details) const {
+
+    details = {};
+    return preStarImpl<false, true>(
+        rpds, input, requireNoIncomingInitialTransitions, &details.trace, nullptr, &details);
 }
 
 RA Algorithm::preStarWithOccurrences(
@@ -421,7 +467,7 @@ RA Algorithm::preStarWithOccurrences(
     const RA& input,
     bool requireNoIncomingInitialTransitions) const {
 
-    return preStarImpl<true>(rpds, input, requireNoIncomingInitialTransitions, nullptr);
+    return preStarImpl<true>(rpds, input, requireNoIncomingInitialTransitions, nullptr, nullptr);
 }
 
 RA Algorithm::postStar(

@@ -144,10 +144,14 @@ public:
         }
     }
 
-    Bdd run(BDDMetrics& metrics) {
+    template<bool collectDetails = false>
+    Bdd run(BDDMetrics& metrics, BDDDetails* details = nullptr) {
         Bdd all = initial | rename(dd, pop, {{&v.r, &v.q}, {&v.A.bits, &v.E.bits}});
         Bdd delta = all;
+        if constexpr (collectDetails) details->initialTransitions = countTransitions(all);
         while (!delta.empty()) {
+            Clock::time_point roundStart;
+            if constexpr (collectDetails) roundStart = Clock::now();
             ++metrics.rounds;
             Bdd candidates = replacements(delta);
             if (!push.empty()) {
@@ -158,15 +162,23 @@ public:
             }
             delta = candidates & !all;
             all = all | delta;
+            if constexpr (collectDetails) {
+                const auto elapsed = milliseconds(roundStart, Clock::now());
+                const auto& rounds = details->rounds;
+                const auto before = rounds.empty() ? details->initialTransitions : rounds.back().totalTransitions;
+                const auto incoming = rounds.empty() ? details->initialTransitions : rounds.back().addedTransitions;
+                // delta は直前の all と素。初期集合と各差分を1回ずつ数えればよい。
+                const auto added = countTransitions(delta);
+                details->rounds.push_back({incoming, added, before + added, nodeCount(all), elapsed});
+            }
         }
+        if constexpr (collectDetails) details->finalNodes = nodeCount(all);
         return all;
     }
 
     RA restore(const RA& input, const Bdd& all) const {
         RA result = input;
-        Bits fields = v.E.bits;
-        fields.insert(fields.end(), v.p.begin(), v.p.end());
-        fields.insert(fields.end(), v.q.begin(), v.q.end());
+        const Bits fields = transitionFields();
         forEachAssignment(dd, all & !initial, fields, [&](const Bits& values) {
             const int from = states.at(decodeNumber(v.p, values));
             const int to = states.at(decodeNumber(v.q, values));
@@ -183,6 +195,27 @@ private:
     Bdd pop, replace, push, initial;
     Bdd cubeR, cubeS, cubeI, cubeJ;
     std::optional<Composition> abToE, bcToM, amToE;
+
+    Bits transitionFields() const {
+        Bits fields = v.E.bits;
+        fields.insert(fields.end(), v.p.begin(), v.p.end());
+        fields.insert(fields.end(), v.q.begin(), v.q.end());
+        return fields;
+    }
+
+    std::size_t countTransitions(const Bdd& relation) const {
+        // 復元と同じ (p,E,q) のみを列挙。省略されたビットは両値をたどり、
+        // 補助変数が未消去なら forEachAssignment がエラーにする。
+        std::size_t count = 0;
+        forEachAssignment(dd, relation, transitionFields(), [&](const Bits&) { ++count; });
+        return count;
+    }
+
+    static int nodeCount(const Bdd& relation) {
+        const int nodes = Cudd_DagSize(relation.get());
+        if (nodes <= 0) throw std::runtime_error("Cudd_DagSize failed");
+        return nodes;
+    }
 
     // Read an edge whose left endpoint is selected by rule field i or j.
     Bdd selected(const Bits& selector, const Guard& guard, int right) const {
@@ -255,6 +288,18 @@ RA preStarBDD(const RPDS& rpds, const RA& input, bool requireNoIncomingInitialTr
     measured.restorationMs = milliseconds(saturated, restored);
     measured.peakNodes = engine.peakNodes();
     if (metrics) *metrics = measured;
+    return result;
+}
+
+RA preStarBDDDetailed(const RPDS& rpds, const RA& input, bool requireNoIncomingInitialTransitions,
+                      BDDDetails& details) {
+    details = {};
+    validateInputs(rpds, input, requireNoIncomingInitialTransitions);
+    Saturation engine(rpds, input);
+    BDDMetrics auxiliary;
+    const Bdd all = engine.run<true>(auxiliary, &details);
+    RA result = engine.restore(input, all);
+    details.peakNodes = engine.peakNodes();
     return result;
 }
 

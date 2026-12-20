@@ -6,6 +6,12 @@
 #include <cstddef>
 #include <vector>
 
+// 総時間は呼び出し側で、結果RAが返り一時オブジェクトが解放されるまで測る。
+struct ExplicitMetrics {
+    double initializationMs = 0;
+    double saturationMs = 0;
+};
+
 // 論文の1反復で実際に新しい事実を追加したときの記録。
 // premiseTransitionIndices は、pre* では0/1/2本、post* では
 // Algorithm 2 Line 5で選んだ1本目のRA遷移を保持する。
@@ -30,6 +36,17 @@ struct SaturationTrace {
     std::vector<SaturationStep> productiveSteps;
 };
 
+// 時間計測とは別の pre* 実行で収集する。productiveSteps は追加に成功した項目のみ。
+struct ExplicitDetails {
+    SaturationTrace trace;
+    std::vector<std::size_t> pendingSizes; // FIFOから1項目を取り出す直前のサイズ
+    std::size_t matchedWorkItems = 0;     // pop全件、replace・pushの規則条件が成立した項目
+    std::size_t compositionRequests = 0; // キャッシュを介した合成要求（pushの両段階を含む）
+    std::size_t cacheHits = 0;
+    std::size_t cacheMisses = 0;         // Phi::composePre 自体の実行回数
+    std::size_t candidates = 0;          // insertAndSchedule に渡された件数（入力遷移を除く）
+};
+
 class Algorithm {
 public:
     // 卒業論文 Algorithm 1:
@@ -46,6 +63,19 @@ public:
         const RA& input,
         bool requireNoIncomingInitialTransitions,
         SaturationTrace* trace = nullptr) const;
+
+    RA preStar(
+        const RPDS& rpds,
+        const RA& input,
+        bool requireNoIncomingInitialTransitions,
+        SaturationTrace* trace,
+        ExplicitMetrics* metrics) const;
+
+    RA preStarDetailed(
+        const RPDS& rpds,
+        const RA& input,
+        bool requireNoIncomingInitialTransitions,
+        ExplicitDetails& details) const;
 
     // 出力用の再実行。入力遷移と、逐次版が生成した候補を重複込みで残す。
     // 作業項目は通常版と同じ一意な遷移で管理し、循環があっても停止する。
