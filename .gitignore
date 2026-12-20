@@ -1,0 +1,14 @@
+/experiments/results/
+
+# Build
+build/
+build-*/
+
+# Python
+__pycache__/
+.venv/
+
+# Experiment results
+test-output/
+experiments/results/
+*_result.txt

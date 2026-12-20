@@ -8,8 +8,10 @@
 #include <charconv>
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -64,7 +66,7 @@ Sample runPair(
 }
 
 template<class F>
-void printSummary(const char* label, const std::vector<Sample>& samples, F extract) {
+void printSummary(std::ostream& output, const char* label, const std::vector<Sample>& samples, F extract) {
     std::vector<double> values;
     for (const Sample& sample : samples) {
         values.push_back(extract(sample));
@@ -72,7 +74,60 @@ void printSummary(const char* label, const std::vector<Sample>& samples, F extra
     std::sort(values.begin(), values.end());
     const auto n = values.size();
     const double median = (values[(n - 1) / 2] + values[n / 2]) / 2;
-    std::cout << label << ',' << median << ',' << values.front() << ',' << values.back() << '\n';
+    output << label << ',' << median << ',' << values.front() << ',' << values.back() << '\n';
+}
+
+std::string timingReport(
+    const std::vector<Sample>& samples, const std::vector<std::string>& arguments,
+    bool relaxed, std::size_t inputSize, std::size_t finalSize) {
+
+    std::ostringstream output;
+    output << "RPDS: " << std::filesystem::absolute(arguments[0]).lexically_normal().string() << '\n'
+           << "Input RA: " << std::filesystem::absolute(arguments[1]).lexically_normal().string() << '\n'
+           << "Validation: " << (relaxed ? "allow incoming initial transitions" : "strict") << '\n'
+           << "Measured repetitions: " << samples.size() << '\n'
+           << "Warm-up: 1 run per implementation (excluded)\n"
+           << "Order: explicit first on odd runs, BDD first on even runs\n"
+           << "Unit: milliseconds, elapsed time measured with steady_clock\n"
+           << "Timed: algorithm call through return of the explicit result RA\n"
+           << "Excluded: file I/O, result comparison, duplicate-candidate reconstruction\n"
+           << "push_ms is included in saturation_ms; outside_phases_ms includes cleanup\n"
+           << "MATCH (from, Phi::key(), to), state sets and acceptance; "
+           << "input=" << inputSize << ", final=" << finalSize
+           << ", rounds=" << samples.back().phases.rounds
+           << ", peak_nodes=" << samples.back().phases.peakNodes << '\n'
+           << "run,explicit_ms,bdd_ms,init_ms,saturation_ms,restoration_ms,push_ms,outside_phases_ms\n"
+           << std::fixed << std::setprecision(6);
+    for (std::size_t i = 0; i < samples.size(); ++i) {
+        const Sample& sample = samples[i];
+        output << i + 1 << ',' << sample.explicitMs << ',' << sample.bddMs << ','
+               << sample.phases.initializationMs << ',' << sample.phases.saturationMs << ','
+               << sample.phases.restorationMs << ',' << sample.phases.pushMs << ','
+               << sample.outsidePhasesMs() << '\n';
+    }
+    output << "metric,median_ms,min_ms,max_ms\n";
+    printSummary(output, "explicit", samples, [](const Sample& s) { return s.explicitMs; });
+    printSummary(output, "bdd", samples, [](const Sample& s) { return s.bddMs; });
+    printSummary(output, "init", samples, [](const Sample& s) { return s.phases.initializationMs; });
+    printSummary(output, "saturation", samples, [](const Sample& s) { return s.phases.saturationMs; });
+    printSummary(output, "restoration", samples, [](const Sample& s) { return s.phases.restorationMs; });
+    printSummary(output, "push", samples, [](const Sample& s) { return s.phases.pushMs; });
+    printSummary(output, "outside_phases", samples, [](const Sample& s) { return s.outsidePhasesMs(); });
+    return output.str();
+}
+
+void saveTimingReport(const std::string& report, const std::filesystem::path& directory) {
+    std::filesystem::create_directories(directory);
+    const auto path = directory / "timing.txt";
+    std::ofstream output(path);
+    if (!output) {
+        throw std::runtime_error("cannot open timing output file: " + path.string());
+    }
+    output << report;
+    output.close();
+    if (!output) {
+        throw std::runtime_error("failed to write timing output file: " + path.string());
+    }
 }
 
 } // namespace
@@ -132,29 +187,12 @@ int main(int argc, char* argv[]) {
             samples.push_back(runPair(rpds, input, !relaxed, i % 2 != 0, finalSize,
                 lastRun ? &finalExplicit : nullptr, lastRun ? &finalBDD : nullptr));
         }
-        std::cout << "MATCH (from, Phi::key(), to), state sets and acceptance; "
-                  << "input=" << input.delta.size() << ", final=" << finalSize
-                  << ", rounds=" << samples.back().phases.rounds
-                  << ", peak_nodes=" << samples.back().phases.peakNodes << '\n'
-                  << "run,explicit_ms,bdd_ms,init_ms,saturation_ms,restoration_ms,push_ms,outside_phases_ms\n"
-                  << std::fixed << std::setprecision(6);
-        for (std::size_t i = 0; i < samples.size(); ++i) {
-            const Sample& s = samples[i];
-            std::cout << i + 1 << ',' << s.explicitMs << ',' << s.bddMs << ','
-                      << s.phases.initializationMs << ',' << s.phases.saturationMs << ','
-                      << s.phases.restorationMs << ',' << s.phases.pushMs << ','
-                      << s.outsidePhasesMs() << '\n';
-        }
-        std::cout << "metric,median_ms,min_ms,max_ms\n";
-        printSummary("explicit", samples, [](const Sample& s) { return s.explicitMs; });
-        printSummary("bdd", samples, [](const Sample& s) { return s.bddMs; });
-        printSummary("init", samples, [](const Sample& s) { return s.phases.initializationMs; });
-        printSummary("saturation", samples, [](const Sample& s) { return s.phases.saturationMs; });
-        printSummary("restoration", samples, [](const Sample& s) { return s.phases.restorationMs; });
-        printSummary("push", samples, [](const Sample& s) { return s.phases.pushMs; });
-        printSummary("outside_phases", samples, [](const Sample& s) { return s.outsidePhasesMs(); });
+        const std::string report = timingReport(samples, arguments, relaxed, input.delta.size(), finalSize);
+        std::cout << report;
         // All repetitions are complete. Reconstructing candidates, serialization,
         // and disk writes are outside every benchmark interval.
+        saveTimingReport(report, outputDirectory);
+        std::cout << "Wrote " << (outputDirectory / "timing.txt").string() << '\n';
         const auto occurrences = savePreStarResults(
             rpds, input, finalExplicit, finalBDD, !relaxed, outputDirectory, thesisCandidates);
         std::cout << "Wrote " << (outputDirectory / "explicit.ra.txt").string() << '\n'
